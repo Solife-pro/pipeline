@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pipeline — trois directions visuelles</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e8e7e2; color: #242927; font: 16px/1.5 system-ui, sans-serif; }
+    header { max-width: 1440px; margin: auto; padding: 38px 28px 20px; }
+    header p { color: #555f5b; max-width: 65ch; }
+    h1 { margin: 0; font-size: clamp(1.7rem, 3vw, 2.6rem); letter-spacing: -.035em; }
+    main { max-width: 1440px; margin: auto; padding: 0 28px 40px; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; align-items: stretch; }
+    .option { --bg:#f4f6f5; --paper:#fff; --ink:#192522; --muted:#4e625b; --line:#cad6d0; --accent:#175740; --on-accent:#fff; --radius:8px; background:var(--bg); color:var(--ink); padding:22px; border:1px solid var(--line); border-radius:var(--radius); font-family:Arial, sans-serif; }
+    .jardin { --bg:#f7f1e7; --paper:#fffaf0; --ink:#30271e; --muted:#665446; --line:#d5c5af; --accent:#7d3b20; --on-accent:#fff; --radius:14px; font-family:Verdana, sans-serif; }
+    .encre { --bg:#eaeef1; --paper:#fff; --ink:#182332; --muted:#46596f; --line:#b8c5d0; --accent:#253f5a; --on-accent:#fff; --radius:3px; font-family:Georgia, serif; }
+    .eyebrow { font:700 12px/1.4 Arial,sans-serif; text-transform:uppercase; letter-spacing:.12em; color:var(--muted); }
+    .option h2 { margin:4px 0 2px; font-size:1.75rem; letter-spacing:-.03em; }
+    .description { min-height:3em; color:var(--muted); font-size:.9rem; }
+    .swatches { display:flex; gap:8px; margin:20px 0; }
+    .swatches span { height:26px; flex:1; border-radius:3px; border:1px solid var(--line); }
+    .option h3 { margin:24px 0 10px; font-size:1rem; }
+    .controls { display:flex; flex-wrap:wrap; gap:8px; }
+    button, input { font:inherit; min-height:44px; border-radius:var(--radius); }
+    button { padding:9px 14px; cursor:pointer; }
+    .primary { color:var(--on-accent); background:var(--accent); border:1px solid var(--accent); }
+    .secondary { color:var(--ink); background:var(--paper); border:1px solid var(--line); }
+    label { display:block; font-size:.85rem; font-weight:700; margin-bottom:6px; }
+    input { width:100%; padding:10px 12px; color:var(--ink); background:var(--paper); border:1px solid var(--line); }
+    :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+    .contact { background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); padding:18px; }
+    .contact h4 { font-size:1.1rem; margin:0; }
+    .contact p { color:var(--muted); margin:4px 0 12px; font-size:.9rem; }
+    .badge { display:inline-block; padding:4px 9px; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:99px; font:700 .75rem/1.4 Arial,sans-serif; }
+    .note { color:var(--muted); font-size:.8rem; }
+    @media(max-width:900px) { main { grid-template-columns:1fr; } .description { min-height:0; } }
+  </style>
+</head>
+<body>
+  <header><h1>Pipeline, trois directions</h1><p>Compare les couleurs, la typographie et les composants. Les contacts et actions ci-dessous sont fictifs : cette page ne stocke aucune donnée.</p></header>
+  <main>
+    <section class="option atelier" id="atelier" aria-labelledby="atelier-title">
+      <div class="eyebrow">01 · Sobre et précis</div><h2 id="atelier-title">Atelier</h2><p class="description">Vert profond, gris calmes et typographie sans empattement.</p>
+      <div class="swatches" aria-label="Palette Atelier"><span style="background:#f4f6f5"></span><span style="background:#cad6d0"></span><span style="background:#175740"></span><span style="background:#192522"></span></div>
+      <h3>Boutons</h3><div class="controls"><button type="button" class="primary">Action principale</button><button type="button" class="secondary">Secondaire</button></div>
+      <h3>Champ</h3><label for="champ-atelier">Nom du contact</label><input id="champ-atelier" placeholder="Ex. Camille Martin">
+      <h3>Carte de contact</h3><article class="contact"><h4>Camille Martin</h4><p>Entreprise exemple · contact fictif</p><span class="badge">À relancer</span></article><p class="note">Arial · coins modérés · hiérarchie compacte</p>
+    </section>
+    <section class="option jardin" id="jardin" aria-labelledby="jardin-title">
+      <div class="eyebrow">02 · Chaleureux et naturel</div><h2 id="jardin-title">Jardin</h2><p class="description">Papier crème, terre cuite et formes souples.</p>
+      <div class="swatches" aria-label="Palette Jardin"><span style="background:#f7f1e7"></span><span style="background:#d5c5af"></span><span style="background:#7d3b20"></span><span style="background:#30271e"></span></div>
+      <h3>Boutons</h3><div class="controls"><button type="button" class="primary">Action principale</button><button type="button" class="secondary">Secondaire</button></div>
+      <h3>Champ</h3><label for="champ-jardin">Nom du contact</label><input id="champ-jardin" placeholder="Ex. Camille Martin">
+      <h3>Carte de contact</h3><article class="contact"><h4>Camille Martin</h4><p>Entreprise exemple · contact fictif</p><span class="badge">À relancer</span></article><p class="note">Verdana · coins arrondis · lecture aérée</p>
+    </section>
+    <section class="option encre" id="encre" aria-labelledby="encre-title">
+      <div class="eyebrow">03 · Éditorial et structuré</div><h2 id="encre-title">Encre</h2><p class="description">Bleu encre, gris froid et titres à empattement.</p>
+      <div class="swatches" aria-label="Palette Encre"><span style="background:#eaeef1"></span><span style="background:#b8c5d0"></span><span style="background:#253f5a"></span><span style="background:#182332"></span></div>
+      <h3>Boutons</h3><div class="controls"><button type="button" class="primary">Action principale</button><button type="button" class="secondary">Secondaire</button></div>
+      <h3>Champ</h3><label for="champ-encre">Nom du contact</label><input id="champ-encre" placeholder="Ex. Camille Martin">
+      <h3>Carte de contact</h3><article class="contact"><h4>Camille Martin</h4><p>Entreprise exemple · contact fictif</p><span class="badge">À relancer</span></article><p class="note">Georgia · angles nets · composition éditoriale</p>
+    </section>
+  </main>
+</body>
+</html>
