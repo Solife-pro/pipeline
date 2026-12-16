@@ -1,9 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import { creerHandlers } from "./contacts-http";
+import { CreationSupprimee, CreationModifiee } from "./contacts";
 
 const requete = (body: string) => new Request("http://localhost/api/contacts", { method: "POST", headers: { "content-type": "application/json" }, body });
 
 describe("transport HTTP du lot 1", () => {
+  it.each([[CreationSupprimee, 410, "creation_supprimee"], [CreationModifiee, 409, "creation_modifiee"]] as const)("signale explicitement une reprise dont la fiche a changé", async (Erreur, status, code) => {
+    const service = { ajouter: vi.fn().mockRejectedValue(new Erreur()), lister: vi.fn() };
+    const response = await creerHandlers(service).POST(requete(JSON.stringify({ nom: "Camille" })));
+    expect(response.status).toBe(status);
+    expect(await response.json()).toMatchObject({ code });
+  });
   it("transmet l'identifiant de la demande au service", async () => {
     const id = "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11";
     const service = { ajouter: vi.fn().mockResolvedValue({ id, nom: "Camille" }), lister: vi.fn() };

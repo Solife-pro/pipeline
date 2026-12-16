@@ -8,6 +8,13 @@ export class NomInvalide extends Error {
   constructor(message = "Nom obligatoire") { super(message); this.name = "NomInvalide"; }
 }
 
+export class CreationSupprimee extends Error {
+  constructor() { super("La fiche créée a été supprimée"); this.name = "CreationSupprimee"; }
+}
+export class CreationModifiee extends Error {
+  constructor() { super("La fiche créée a été modifiée"); this.name = "CreationModifiee"; }
+}
+
 export class ConflitIdentifiant extends Error {
   constructor() { super("Identifiant déjà utilisé"); this.name = "ConflitIdentifiant"; }
 }

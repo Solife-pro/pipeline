@@ -1,7 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
-import { ajouterDepuisFormulaire, creerGestionnaireDemandes } from "./client";
+import { ajouterDepuisFormulaire, creerGestionnaireDemandes, envoyerDemande } from "./client";
 
 describe("présentation du lot 1", () => {
+  it("conserve et explique le refus d'une création supprimée", async () => {
+    const donnees = new Map<string, string>();
+    const stockage = { getItem: (cle: string) => donnees.get(cle) ?? null, setItem: (cle: string, valeur: string) => { donnees.set(cle, valeur); }, removeItem: (cle: string) => { donnees.delete(cle); } };
+    const verrous = { request: async (_nom: string, _options: unknown, action: () => Promise<unknown>) => action() } as unknown as Pick<LockManager, "request">;
+    const gestion = creerGestionnaireDemandes(() => "123e4567-e89b-42d3-a456-426614174000", stockage, verrous);
+    await expect(envoyerDemande(gestion, "Camille fictive", async () => Response.json({ code: "creation_supprimee" }, { status: 410 }))).rejects.toThrow();
+    expect(gestion.lire()).toMatchObject({ refus: 410 });
+    expect(JSON.stringify([...donnees.values()])).not.toContain("Camille fictive");
+  });
   it("conserve la demande incertaine après actualisation et refuse un autre nom", () => {
     const donnees = new Map<string, string>();
     const stockage = { getItem: (cle: string) => donnees.get(cle) ?? null, setItem: (cle: string, valeur: string) => { donnees.set(cle, valeur); }, removeItem: (cle: string) => { donnees.delete(cle); } };
