@@ -5,13 +5,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 type Stockage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export function creerGestionnaireDemandes(nouvelIdentifiant: () => string, stockage: Stockage, verrous: Pick<LockManager, "request"> | null | undefined = globalThis.navigator?.locks) {
-  function lire(): { nom: string; id: string; refus?: 400 | 409 } | null {
+  function lire(): { nom: string; id: string; refus?: 400 | 409 | 410 } | null {
     const brut = stockage.getItem(CLE_DEMANDE);
     if (brut === null) return null;
     const valeur: unknown = JSON.parse(brut);
     if (!valeur || typeof valeur !== "object" || !("id" in valeur) || typeof valeur.id !== "string" || !UUID.test(valeur.id) || !("nom" in valeur) || typeof valeur.nom !== "string" || !valeur.nom.trim() || valeur.nom !== valeur.nom.trim() || valeur.nom.length > 200) throw new Error("Demande stockée invalide");
-    if ("refus" in valeur && valeur.refus !== 400 && valeur.refus !== 409) throw new Error("Demande stockée invalide");
-    return "refus" in valeur ? { id: valeur.id, nom: valeur.nom, refus: valeur.refus as 400 | 409 } : { id: valeur.id, nom: valeur.nom };
+    if ("refus" in valeur && valeur.refus !== 400 && valeur.refus !== 409 && valeur.refus !== 410) throw new Error("Demande stockée invalide");
+    return "refus" in valeur ? { id: valeur.id, nom: valeur.nom, refus: valeur.refus as 400 | 409 | 410 } : { id: valeur.id, nom: valeur.nom };
   }
   return {
     async executer<T>(action: () => Promise<T>): Promise<T> {
@@ -32,10 +32,10 @@ export function creerGestionnaireDemandes(nouvelIdentifiant: () => string, stock
       if (!verifiee || verifiee.id !== demande.id || verifiee.nom !== nom) throw new Error("Stockage indisponible");
       return demande.id;
     },
-    marquerRefus(id: string, nom: string, refus: 400 | 409) {
+    marquerRefus(id: string, nom: string, refus: 400 | 409 | 410) {
       const demande = lire();
       if (!demande || demande.id !== id || demande.nom !== nom) throw new Error("Demande modifiée");
-      stockage.setItem(CLE_DEMANDE, JSON.stringify({ id, nom, refus }));
+      stockage.setItem(CLE_DEMANDE, JSON.stringify({ id, nom: refus === 410 ? "[supprimé]" : nom, refus }));
       if (lire()?.refus !== refus) throw new Error("Stockage indisponible");
     },
     confirmer(id: string, nom: string) {
@@ -60,12 +60,12 @@ export async function envoyerDemande(demandes: ReturnType<typeof creerGestionnai
     const expiration = new Promise<never>((_, rejeter) => {
       minuteur = setTimeout(() => { controller.abort(); rejeter(new Error("Délai dépassé : résultat incertain")); }, 30000);
     });
-    let resultat: { refus: 400 | 409 } | { contact: unknown };
+    let resultat: { refus: 400 | 409 | 410 } | { contact: unknown };
     try {
       resultat = await Promise.race([expiration, (async () => {
         const response = await poster("/api/contacts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nom, id }), signal: controller.signal });
-        if (response.status === 400 || response.status === 409) {
-          return { refus: response.status as 400 | 409 };
+        if (response.status === 400 || response.status === 409 || response.status === 410) {
+          return { refus: response.status as 400 | 409 | 410 };
         }
         if (!response.ok) throw new Error("Enregistrement incertain");
         return { contact: await response.json() as unknown };

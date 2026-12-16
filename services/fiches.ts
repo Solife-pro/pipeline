@@ -1,0 +1,17 @@
+export class ConflitFiche extends Error {}
+export class FicheInvalide extends Error {}
+export type Fiche = { id: string; nom: string; entreprise: string; coordonnees: string; notes: string };
+export type ModificationFiche = Omit<Fiche, "id">;
+export interface DepotFiches { lire(id: string): Promise<Fiche | null>; modifier(id: string, champs: ModificationFiche, ancien: Fiche): Promise<Fiche> }
+export function creerServiceFiches(depot: DepotFiches) {
+  return {
+    lire: (id: string) => depot.lire(id),
+    async modifier(id: string, champs: ModificationFiche, ancien: Fiche): Promise<Fiche> {
+      if (!id || !champs || typeof champs.nom !== "string" || typeof champs.entreprise !== "string" || typeof champs.coordonnees !== "string" || typeof champs.notes !== "string") throw new FicheInvalide("Informations invalides");
+      const nom = champs.nom.trim();
+      if (!nom || nom.length > 200) throw new FicheInvalide("Nom invalide");
+      if (!ancien || ancien.id !== id || [ancien.nom, ancien.entreprise, ancien.coordonnees, ancien.notes].some(valeur => typeof valeur !== "string")) throw new FicheInvalide("Version initiale invalide");
+      return depot.modifier(id, { nom, entreprise: champs.entreprise, coordonnees: champs.coordonnees, notes: champs.notes }, ancien);
+    },
+  };
+}

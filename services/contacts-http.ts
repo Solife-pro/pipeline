@@ -1,4 +1,4 @@
-import { ConflitIdentifiant, NomInvalide, type Contact } from "./contacts";
+import { ConflitIdentifiant, CreationSupprimee, CreationModifiee, NomInvalide, type Contact } from "./contacts";
 
 type Service = { ajouter(nom: string, id?: string): Promise<Contact>; lister(): Promise<Contact[]> };
 const json = (body: unknown, status: number) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -14,6 +14,8 @@ export function creerHandlers(service: Service) {
       try { return json(await (id === undefined ? service.ajouter(body.nom) : service.ajouter(body.nom, id)), 201); }
       catch (error) {
         if (error instanceof NomInvalide) return json({ erreur: error.message }, 400);
+        if (error instanceof CreationSupprimee) return json({ code: "creation_supprimee", erreur: error.message }, 410);
+        if (error instanceof CreationModifiee) return json({ code: "creation_modifiee", erreur: error.message }, 409);
         if (error instanceof ConflitIdentifiant) return json({ erreur: "Cette demande correspond à un autre contact." }, 409);
         return json({ erreur: "Impossible d’ajouter le contact." }, 500);
       }
