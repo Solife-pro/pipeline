@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Contact } from "../../services/contacts";
 import { correspondEtape, estARelancer, type Fiche } from "../../services/fiches";
+import { lireFiche, modifierFiche, supprimerFiche } from "../../services/fiches-client";
 import { Button } from "../../components/ui/button";
 import { FichePersistanteEdition } from "./fiche-persistante";
 import { ConfirmationSuppression } from "./confirmation-suppression";
@@ -18,7 +19,7 @@ export function CartePersistante({ contact, onChange, onDelete, filtre, onCharge
     chargement.current?.abort();
     const controller = new AbortController();
     chargement.current = controller;
-    fetch(`/api/contacts/${encodeURIComponent(contact.id)}`, { cache: "no-store", signal: controller.signal }).then(async r => { if (!r.ok) throw new Error(); return r.json() as Promise<Fiche>; }).then(result => { if (!controller.signal.aborted) { setFiche(result); onCharge(result.id, result.etape ?? "", result.relance ?? ""); } }).catch(() => { if (!controller.signal.aborted) setErreur("Chargement de la fiche impossible. Sa correspondance avec le filtre est inconnue."); });
+    lireFiche(contact.id, controller.signal).then(result => { if (!controller.signal.aborted) { setFiche(result); onCharge(result.id, result.etape ?? "", result.relance ?? ""); } }).catch(() => { if (!controller.signal.aborted) setErreur("Chargement de la fiche impossible. Sa correspondance avec le filtre est inconnue."); });
   }
   useEffect(() => {
     charger();
@@ -34,9 +35,7 @@ export function CartePersistante({ contact, onChange, onDelete, filtre, onCharge
     if (!champs.nom.trim()) { setErreur("Indique un nom."); return; }
     occupe.current = true; setEnvoi(true); setErreur("");
     try {
-      const reponse = await fetch(`/api/contacts/${encodeURIComponent(contact.id)}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ champs, ancien: fiche }), signal: AbortSignal.timeout(30000) });
-      if (!reponse.ok) throw new Error(reponse.status === 409 ? "CONFLIT" : "ECHEC");
-      const result: Fiche = await reponse.json();
+      const result = await modifierFiche(contact.id, champs, fiche);
       setFiche(result); onCharge(result.id, result.etape ?? "", result.relance ?? ""); onChange(result); setEdition(false);
     } catch (error) { setErreur(error instanceof Error && error.message === "CONFLIT" ? "La fiche a changé. Copie tes saisies puis recharge la page pour comparer." : "Enregistrement impossible ou incertain. Vérifie la fiche avant de réessayer."); }
     finally { occupe.current = false; setEnvoi(false); }
@@ -45,10 +44,7 @@ export function CartePersistante({ contact, onChange, onDelete, filtre, onCharge
     if (!fiche || occupe.current) return;
     occupe.current = true; setEnvoi(true); setErreur("");
     try {
-      const reponse = await fetch(`/api/contacts/${encodeURIComponent(contact.id)}`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ ancien: fiche }), signal: AbortSignal.timeout(30000) });
-      if (!reponse.ok) throw new Error(reponse.status === 409 ? "CONFLIT" : "ECHEC");
-      const resultat: unknown = await reponse.json();
-      if (!resultat || typeof resultat !== "object" || !("supprime" in resultat) || resultat.supprime !== true) throw new Error("Réponse invalide");
+      await supprimerFiche(contact.id, fiche);
       onDelete(contact.id);
     } catch (error) { setErreur(error instanceof Error && error.message === "CONFLIT" ? "La fiche a changé. Elle reste affichée : recharge la page pour comparer avant de réessayer." : "Suppression impossible ou incertaine. La fiche reste affichée : actualise pour vérifier avant de réessayer."); }
     finally { occupe.current = false; setEnvoi(false); }

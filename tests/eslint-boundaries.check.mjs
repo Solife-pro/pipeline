@@ -17,6 +17,13 @@ const cases = [
   ["app/page.tsx", 'export type { Contact } from "@/data/types";', false],
   ["app/page.test.tsx", 'import { db } from "@/data/sqlite";', false],
   ["components/data-view.tsx", 'import { x } from "./data-helper";', false],
+  ["app/lot-1/carte-persistante.tsx", 'fetch("/api/contacts/1");', true],
+  ["app/lot-1/page.tsx", 'fetch("/api/contacts");', true],
+  ["app/lot-1/page.tsx", 'window.fetch("/api/contacts");', true],
+  ["app/lot-1/page.tsx", 'import { listerContacts } from "@/services/contacts-client";', false],
+  ["app/lot-1/carte-persistante.tsx", 'globalThis.fetch("/api/contacts/1");', true],
+  ["app/lot-1/carte-persistante.tsx", 'import { lireFiche } from "@/services/fiches-client";', false],
+  ["services/fiches-client.ts", 'fetch("/api/contacts/1");', false],
 ];
 for (const [filePath, code, blocked] of cases) {
   const [result] = await eslint.lintText(code, { filePath });

@@ -14,6 +14,7 @@ const layerImports = {
     messages: {
       data: "La présentation doit accéder aux données par un service, pas directement.",
       sqlite: "Seule la couche data peut importer le client SQLite.",
+      httpCarte: "La page et la carte doivent déléguer les appels HTTP à un service client.",
     },
   },
   create(context) {
@@ -54,6 +55,9 @@ const layerImports = {
         check(node, node.source.value);
       },
       CallExpression(node) {
+        if (["app/lot-1/carte-persistante.tsx", "app/lot-1/page.tsx"].some(file => filename === path.join(root, file)) && ((node.callee.type === "Identifier" && node.callee.name === "fetch") || (node.callee.type === "MemberExpression" && !node.callee.computed && node.callee.object.type === "Identifier" && ["window", "globalThis"].includes(node.callee.object.name) && node.callee.property.name === "fetch"))) {
+          context.report({ node, messageId: "httpCarte" });
+        }
         if (node.callee.type === "Identifier" && node.callee.name === "require" && node.arguments.length === 1) {
           check(node, node.arguments[0].value);
         }
