@@ -55,3 +55,24 @@ it.each(["étape", "relance"])("échec de fiche en vue %s : résultat inconnu et
   expect(nodes.some(n => n.type === "article" && text(n).includes("Camille fictive"))).toBe(true);
   expect(fetchMock).toHaveBeenCalledTimes(3);
 });
+
+it("ignore une réponse de liste ancienne arrivée après un rafraîchissement", async () => {
+  vi.stubGlobal("navigator", { locks: { request: () => {} } });
+  let storage: (() => void) | undefined;
+  vi.stubGlobal("window", { localStorage: { getItem: () => null }, addEventListener: (_name: string, fn: () => void) => { storage = fn; }, removeEventListener: () => {} });
+  let finirAncienne!: (response: Response) => void;
+  const ancienne = new Promise<Response>(resolve => { finirAncienne = resolve; });
+  let lectures = 0;
+  vi.stubGlobal("fetch", vi.fn((url: string) => {
+    if (url === "/api/contacts") return ++lectures === 1 ? ancienne : Promise.resolve(Response.json([{ id: "2", nom: "Nouveau" }]));
+    return Promise.resolve(Response.json({ id: "2", nom: "Nouveau", entreprise: "", coordonnees: "", notes: "", version: 1 }));
+  }));
+  render();
+  expect(storage).toBeDefined();
+  storage!();
+  await settle(); render(); await settle();
+  finirAncienne(Response.json([{ id: "1", nom: "Ancien" }]));
+  await settle(); const nodes = render();
+  expect(nodes.some(n => n.type === "article" && text(n).includes("Nouveau"))).toBe(true);
+  expect(nodes.some(n => text(n).includes("Ancien"))).toBe(false);
+});

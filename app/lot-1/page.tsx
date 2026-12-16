@@ -5,6 +5,7 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Select } from "../../components/ui/select";
 import type { Contact } from "../../services/contacts";
+import { listerContacts } from "../../services/contacts-client";
 import { dateLocale, estARelancer, correspondEtape } from "../../services/fiches";
 import { creerGestionnaireDemandes, envoyerDemande } from "./client";
 import { CartePersistante } from "./carte-persistante";
@@ -37,9 +38,7 @@ export default function Lot1() {
   async function rafraichir() {
     const version = ++versionListe.current;
     try {
-      const response = await fetch("/api/contacts", { cache: "no-store" });
-      if (!response.ok) throw new Error("chargement impossible");
-      const result: Contact[] = await response.json();
+      const result = await listerContacts();
       if (version === versionListe.current) { setContacts(result); setStatut("pret"); }
     } catch { if (version === versionListe.current) setStatut("echec"); }
   }
@@ -65,9 +64,7 @@ export default function Lot1() {
     const version = ++versionListe.current;
     async function charger() {
       try {
-        const response = await fetch("/api/contacts", { cache: "no-store", signal: controller.signal });
-        if (!response.ok) throw new Error("chargement impossible");
-        const result: Contact[] = await response.json();
+        const result = await listerContacts(controller.signal);
         if (version === versionListe.current) { setContacts(result); setStatut("pret"); }
       } catch {
         if (!controller.signal.aborted && version === versionListe.current) setStatut("echec");
