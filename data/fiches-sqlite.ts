@@ -4,8 +4,11 @@ import type { DatabaseSync } from "node:sqlite";
 import { ConflitFiche, type DepotFiches, type Fiche, type ModificationFiche } from "../services/fiches";
 import { openDatabase } from "./sqlite";
 import { creerDepotContacts } from "./contacts-sqlite";
+import { depotsDistants } from "./libsql";
 
 export function creerDepotFichesLocal(path: string): DepotFiches {
+  const distant = depotsDistants();
+  if (distant) return distant.fiches;
   const chemin = resolve(path);
   function operation<T>(fn: (db: DatabaseSync) => T): T {
     if (process.env.VERCEL) throw new Error("Stockage local non disponible sur Vercel");

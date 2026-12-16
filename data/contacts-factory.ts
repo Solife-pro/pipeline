@@ -3,8 +3,11 @@ import { dirname, resolve } from "node:path";
 import type { Contact, ContactsRepository } from "../services/contacts";
 import { openDatabase } from "./sqlite";
 import { creerDepotContacts } from "./contacts-sqlite";
+import { depotsDistants } from "./libsql";
 
 export function creerDepotLocal(path: string): ContactsRepository {
+  const distant = depotsDistants();
+  if (distant) return distant.contacts;
   const chemin = resolve(path);
   async function operation<T>(action: (depot: ContactsRepository) => Promise<T>): Promise<T> {
     if (process.env.VERCEL) throw new Error("Stockage local non disponible sur Vercel");
