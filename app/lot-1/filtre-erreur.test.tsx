@@ -41,7 +41,7 @@ it.each(["étape", "relance"])("échec de fiche en vue %s : résultat inconnu et
   const fetchMock = vi.fn(async (url: string) => url === "/api/contacts" ? Response.json([{ id: "1", nom: "Camille fictive" }]) : fail ? new Response(null, {status: 503}) : Response.json({ id: "1", nom: "Camille fictive", entreprise: "", coordonnees: "", notes: "", version: 1, etape: "Contacté", relance: dateLocale(new Date()) }));
   vi.stubGlobal("fetch", fetchMock);
   render(); await settle(); let nodes = render(); await settle(); nodes = render();
-  if (vue === "étape") (nodes.find(n => n.type === "select")!.props.onChange as (e: unknown) => void)({target:{value:"Contacté"}});
+  if (vue === "étape") (nodes.find(n => n.type === "select" && n.props.id === "filtre-etape")!.props.onChange as (e: unknown) => void)({target:{value:"Contacté"}});
   else (nodes.find(n => n.type === "button" && text(n) === "À relancer aujourd’hui")!.props.onClick as () => void)();
   nodes = render();
   expect(nodes.some(n => n.type === "article" && text(n).includes("Camille fictive"))).toBe(false);

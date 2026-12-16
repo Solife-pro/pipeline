@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
+import { Textarea } from "../../components/ui/textarea";
 import { Select } from "../../components/ui/select";
-import type { Contact } from "../../services/contacts";
+import { validerDetailsCreation, type Contact, type DetailsCreation } from "../../services/contacts";
 import { listerContacts } from "../../services/contacts-client";
 import { dateLocale, estARelancer, correspondEtape } from "../../services/fiches";
 import { creerGestionnaireDemandes, envoyerDemande } from "./client";
@@ -29,6 +30,7 @@ export default function Lot1() {
   const [statut, setStatut] = useState<"chargement" | "pret" | "echec">("chargement");
   const [envoi, setEnvoi] = useState(false);
   const demandes = useRef<ReturnType<typeof creerGestionnaireDemandes> | null>(null);
+  const formulaire = useRef<HTMLFormElement>(null);
   const enCours = useRef(false);
   const versionListe = useRef(0);
   const [stockagePret, setStockagePret] = useState(false);
@@ -74,7 +76,7 @@ export default function Lot1() {
     return () => controller.abort();
   }, []);
 
-  async function envoyer(nomDemande: string, idReprise?: string) {
+  async function envoyer(nomDemande: string, idReprise?: string, details?: DetailsCreation) {
     if (enCours.current || statut !== "pret" || !stockagePret || stockageErreur || !demandes.current) return;
     enCours.current = true;
     setEnvoi(true);
@@ -87,10 +89,11 @@ export default function Lot1() {
         return;
       }
       if (!nomDemande.trim()) { setErreur("Indique un nom."); return; }
-      const contact = await envoyerDemande(demandes.current, nomDemande.trim(), fetch, idReprise);
+      const contact = await envoyerDemande(demandes.current, nomDemande.trim(), fetch, idReprise, details);
       setContacts((courants) => [...courants.filter((element) => element.id !== contact.id), contact]);
-      setAttente(null); setErreur(""); setNom("");
-      setConfirmation(`Contact « ${contact.nom} » enregistré. La liste peut nécessiter une actualisation.`);
+      setAttente(null); setErreur("");
+      if (!idReprise) { setNom(""); formulaire.current?.reset(); }
+      setConfirmation(`Contact « ${contact.nom} » enregistré. ${idReprise ? "La saisie affichée est conservée : annule-la avant un nouvel ajout si elle correspond à ce contact. " : ""}La liste peut nécessiter une actualisation.`);
     } catch (cause) {
       try {
         const incertaine = demandes.current.lire();
@@ -107,7 +110,10 @@ export default function Lot1() {
 
   function ajouter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void envoyer(nom);
+    const donnees = new FormData(event.currentTarget);
+    const details: DetailsCreation = { entreprise: String(donnees.get("entreprise") ?? ""), coordonnees: String(donnees.get("coordonnees") ?? ""), etape: String(donnees.get("etape") ?? ""), priorite: String(donnees.get("priorite") ?? "Normale"), relance: String(donnees.get("relance") ?? ""), notes: String(donnees.get("notes") ?? "") };
+    try { validerDetailsCreation(details); } catch { setErreur("Informations invalides : vérifie notamment la date de relance."); return; }
+    void envoyer(nom, undefined, details);
   }
 
   return (
@@ -115,15 +121,24 @@ export default function Lot1() {
       <div className="mx-auto max-w-3xl">
         <p className="text-xs font-bold uppercase tracking-widest text-primary">Pipeline · Lot 1</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight">Ajouter un contact</h1>
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">Essai avec SQLite local : complète les informations directement dans la fiche. Utilise uniquement des données fictives ; la protection des données réelles n’est pas encore définie.</p>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">Essai avec SQLite local. Une demande en attente peut conserver tous les champs dans le stockage du navigateur jusqu’à sa résolution. Utilise uniquement des données fictives ; la protection des données réelles n’est pas encore définie.</p>
         {confirmation && <p role="status" className="mt-4 text-sm">{confirmation}</p>}
         {stockageErreur && <p role="alert" className="mt-4 text-sm text-destructive">Stockage navigateur ou coordination entre onglets indisponible, ou demande corrompue : les ajouts sont bloqués. Ne l’efface pas : vérifie d’abord la liste et fais examiner la demande avant toute nouvelle saisie.</p>}
         {attente && !stockageErreur && <section aria-label="Demande à reprendre" className="mt-6 rounded-lg border border-border p-4">{attente.refus ? <><p role="alert">{attente.refus === 410 ? "La fiche associée à cette demande a été supprimée ; elle ne sera pas recréée. " : attente.refus === 409 ? "La fiche peut avoir été modifiée ou l’identifiant peut être en conflit. " : ""}La demande pour « {attente.nom} » (identifiant {attente.id}) a reçu un refus HTTP {attente.refus}. Ce refus ne prouve pas qu’une tentative antérieure a échoué. La demande reste conservée et les ajouts bloqués.</p><p>Diagnostic : actualise la liste, puis fais examiner le nom, l’identifiant et le code {attente.refus} avec les journaux côté serveur. Ne supprime pas la demande avant examen ; aucune résolution automatique n’est disponible.</p><Button type="button" disabled={envoi} onClick={() => void rafraichir()} className="mt-3">Actualiser la liste</Button></> : <><p>Une demande pour « {attente.nom} » a un résultat incertain. Reprends cette demande avec son identifiant d’origine avant tout nouvel ajout.</p><Button type="button" disabled={statut !== "pret" || envoi} onClick={() => void envoyer(attente.nom, attente.id)} className="mt-3">Reprendre la demande</Button></>}</section>}
-        <form onSubmit={ajouter} noValidate className="mt-8 rounded-lg border border-border bg-card p-6 text-card-foreground">
+        <form ref={formulaire} onSubmit={ajouter} noValidate className="mt-8 rounded-lg border border-border bg-card p-6 text-card-foreground">
           <label htmlFor="nom-contact" className="text-sm font-semibold">Nom du contact</label>
           <Input id="nom-contact" name="nom" disabled={envoi} maxLength={200} aria-required="true" aria-invalid={Boolean(erreur)} aria-describedby={erreur ? "nom-erreur" : undefined} value={nom} onChange={(event) => setNom(event.target.value)} placeholder="Ex. Camille fictive" className="mt-2" />
           {erreur && <p id="nom-erreur" role="alert" className="mt-2 text-sm text-destructive">{erreur}</p>}
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label htmlFor="creation-entreprise" className="text-sm font-semibold">Entreprise<Input id="creation-entreprise" name="entreprise" disabled={envoi} /></label>
+            <label htmlFor="creation-coordonnees" className="text-sm font-semibold">E-mail ou téléphone<Input id="creation-coordonnees" name="coordonnees" disabled={envoi} /></label>
+            <label htmlFor="creation-etape" className="text-sm font-semibold">Étape<Select id="creation-etape" name="etape" defaultValue="" disabled={envoi}><option value="">Non définie</option><option>À contacter</option><option>Contacté</option><option>Échange en cours</option></Select></label>
+            <label htmlFor="creation-priorite" className="text-sm font-semibold">Priorité<Select id="creation-priorite" name="priorite" defaultValue="Normale" disabled={envoi}><option>Haute</option><option>Normale</option><option>Basse</option></Select></label>
+            <label htmlFor="creation-relance" className="text-sm font-semibold">Prochaine relance<Input id="creation-relance" name="relance" type="date" disabled={envoi} /></label>
+            <label htmlFor="creation-notes" className="text-sm font-semibold">Notes<Textarea id="creation-notes" name="notes" rows={2} disabled={envoi} /></label>
+          </div>
           <Button type="submit" disabled={statut !== "pret" || envoi || !stockagePret || stockageErreur || Boolean(attente)} className="mt-4 h-11">{envoi ? "Ajout en cours…" : "Ajouter un contact"}</Button>
+          <Button type="button" variant="outline" disabled={envoi} className="ml-3 mt-4 h-11" onClick={() => { formulaire.current?.reset(); setNom(""); setErreur(""); }}>Annuler la saisie</Button>
         </form>
         <section aria-labelledby="liste-titre" className="mt-10"><h2 id="liste-titre" className="text-xl font-semibold">{aujourdhui ? "À relancer aujourd’hui" : "Contacts"}</h2>
           <div className="mt-4 flex flex-wrap gap-3"><Button type="button" variant={aujourdhui ? "outline" : "default"} aria-pressed={!aujourdhui} onClick={() => setAujourdhui(false)}>Tous les contacts</Button><Button type="button" variant={aujourdhui ? "default" : "outline"} aria-pressed={aujourdhui} onClick={() => { setAujourdhui(true); setFiltre(""); }}>À relancer aujourd’hui</Button></div>

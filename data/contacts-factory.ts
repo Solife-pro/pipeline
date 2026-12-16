@@ -13,7 +13,7 @@ export function creerDepotLocal(path: string): ContactsRepository {
     try { return await action(creerDepotContacts(db)); } finally { db.close(); }
   }
   return {
-    ajouter: (nom: string, id?: string): Promise<Contact> => operation((depot) => depot.ajouter(nom, id)),
+    ajouter: (nom, id, details): Promise<Contact> => operation((depot) => details === undefined ? depot.ajouter(nom, id) : depot.ajouter(nom, id, details)),
     lister: (): Promise<Contact[]> => operation((depot) => depot.lister()),
   };
 }

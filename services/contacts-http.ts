@@ -1,6 +1,6 @@
-import { ConflitIdentifiant, CreationSupprimee, CreationModifiee, NomInvalide, type Contact } from "./contacts";
+import { ConflitIdentifiant, CreationSupprimee, CreationModifiee, NomInvalide, type Contact, type DetailsCreation } from "./contacts";
 
-type Service = { ajouter(nom: string, id?: string): Promise<Contact>; lister(): Promise<Contact[]> };
+type Service = { ajouter(nom: string, id?: string, details?: DetailsCreation): Promise<Contact>; lister(): Promise<Contact[]> };
 const json = (body: unknown, status: number) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 export function creerHandlers(service: Service) {
@@ -11,7 +11,8 @@ export function creerHandlers(service: Service) {
       if (typeof body !== "object" || body === null || !("nom" in body) || typeof body.nom !== "string") return json({ erreur: "Requête invalide." }, 400);
       const id = "id" in body ? body.id : undefined;
       if (id !== undefined && (typeof id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))) return json({ erreur: "Identifiant invalide." }, 400);
-      try { return json(await (id === undefined ? service.ajouter(body.nom) : service.ajouter(body.nom, id)), 201); }
+      const details = "details" in body ? body.details : undefined;
+      try { return json(await (details !== undefined ? service.ajouter(body.nom, id as string | undefined, details as DetailsCreation) : id === undefined ? service.ajouter(body.nom) : service.ajouter(body.nom, id as string)), 201); }
       catch (error) {
         if (error instanceof NomInvalide) return json({ erreur: error.message }, 400);
         if (error instanceof CreationSupprimee) return json({ code: "creation_supprimee", erreur: error.message }, 410);

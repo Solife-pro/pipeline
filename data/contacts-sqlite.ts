@@ -22,9 +22,17 @@ export function creerDepotContacts(db: DatabaseSync): ContactsRepository {
     db.exec("COMMIT");
   } catch (error) { db.exec("ROLLBACK"); throw error; }
   return {
-    async ajouter(nom, id = randomUUID()) {
+    async ajouter(nom, id = randomUUID(), details) {
       db.exec("BEGIN IMMEDIATE");
       try {
+        if (details) {
+          if (!db.prepare("PRAGMA table_info(contacts_lot1)").all().some(col => col.name === "version")) db.exec("ALTER TABLE contacts_lot1 ADD COLUMN version INTEGER NOT NULL DEFAULT 0");
+          db.exec("CREATE TABLE IF NOT EXISTS contacts_details (id TEXT PRIMARY KEY, entreprise TEXT NOT NULL DEFAULT '', coordonnees TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '')");
+          if (!db.prepare("PRAGMA table_info(contacts_details)").all().some(col => col.name === "priorite")) db.exec("ALTER TABLE contacts_details ADD COLUMN priorite TEXT NOT NULL DEFAULT 'Normale'");
+          if (!db.prepare("PRAGMA table_info(contacts_details)").all().some(col => col.name === "etape")) db.exec("ALTER TABLE contacts_details ADD COLUMN etape TEXT NOT NULL DEFAULT ''");
+          if (!db.prepare("PRAGMA table_info(contacts_details)").all().some(col => col.name === "relance")) db.exec("ALTER TABLE contacts_details ADD COLUMN relance TEXT NOT NULL DEFAULT ''");
+          db.exec("CREATE TABLE IF NOT EXISTS contacts_creations_completes (id TEXT PRIMARY KEY)");
+        }
         const creation = db.prepare("SELECT statut FROM contacts_creations WHERE id = ?").get(id);
         if (creation) {
           if (creation.statut === "supprime") throw new CreationSupprimee();
@@ -33,9 +41,21 @@ export function creerDepotContacts(db: DatabaseSync): ContactsRepository {
           const ligne = db.prepare("SELECT nom FROM contacts_lot1 WHERE id = ?").get(id);
           if (!ligne) throw new CreationSupprimee();
           if (ligne.nom !== nom) throw new ConflitIdentifiant();
+          const marqueurExiste = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get("contacts_creations_completes");
+          const complete = marqueurExiste && db.prepare("SELECT id FROM contacts_creations_completes WHERE id = ?").get(id);
+          if (Boolean(complete) !== Boolean(details)) throw new ConflitIdentifiant();
+          if (details) {
+            const courant = db.prepare("SELECT c.version, d.entreprise, d.coordonnees, d.notes, d.priorite, d.etape, d.relance FROM contacts_lot1 c JOIN contacts_details d ON d.id = c.id WHERE c.id = ?").get(id);
+            if (!courant || courant.version !== 0) throw new CreationModifiee();
+            if (Object.entries(details).some(([cle, valeur]) => courant[cle] !== valeur)) throw new ConflitIdentifiant();
+          }
         } else {
           db.prepare("INSERT INTO contacts_creations (id, statut) VALUES (?, 'actif')").run(id);
           db.prepare("INSERT INTO contacts_lot1 (id, nom) VALUES (?, ?)").run(id, nom);
+          if (details) {
+            db.prepare("INSERT INTO contacts_details (id, entreprise, coordonnees, notes, priorite, etape, relance) VALUES (?, ?, ?, ?, ?, ?, ?)").run(id, details.entreprise, details.coordonnees, details.notes, details.priorite, details.etape, details.relance);
+            db.prepare("INSERT INTO contacts_creations_completes (id) VALUES (?)").run(id);
+          }
         }
         db.exec("COMMIT");
         return { id, nom };
