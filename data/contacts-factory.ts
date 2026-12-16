@@ -1,0 +1,19 @@
+import { mkdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import type { Contact, ContactsRepository } from "../services/contacts";
+import { openDatabase } from "./sqlite";
+import { creerDepotContacts } from "./contacts-sqlite";
+
+export function creerDepotLocal(path: string): ContactsRepository {
+  const chemin = resolve(path);
+  async function operation<T>(action: (depot: ContactsRepository) => Promise<T>): Promise<T> {
+    if (process.env.VERCEL) throw new Error("Stockage local non disponible sur Vercel");
+    mkdirSync(dirname(chemin), { recursive: true });
+    const db = openDatabase(chemin);
+    try { return await action(creerDepotContacts(db)); } finally { db.close(); }
+  }
+  return {
+    ajouter: (nom: string): Promise<Contact> => operation((depot) => depot.ajouter(nom)),
+    lister: (): Promise<Contact[]> => operation((depot) => depot.lister()),
+  };
+}
