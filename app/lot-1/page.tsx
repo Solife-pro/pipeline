@@ -1,14 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
+import { Select } from "../../components/ui/select";
 import type { Contact } from "../../services/contacts";
 import { creerGestionnaireDemandes, envoyerDemande } from "./client";
 import { CartePersistante } from "./carte-persistante";
 
 export default function Lot1() {
   const [contacts, setContacts] = useState<Contact[]>([]);
+  const [filtre, setFiltre] = useState("");
+  const [etapes, setEtapes] = useState<Record<string, string>>({});
+  const signalerEtape = useCallback((id: string, etape: string) => setEtapes(precedentes => ({ ...precedentes, [id]: etape })), []);
   const [nom, setNom] = useState("");
   const [erreur, setErreur] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -116,9 +120,11 @@ export default function Lot1() {
           <Button type="submit" disabled={statut !== "pret" || envoi || !stockagePret || stockageErreur || Boolean(attente)} className="mt-4 h-11">{envoi ? "Ajout en cours…" : "Ajouter un contact"}</Button>
         </form>
         <section aria-labelledby="liste-titre" className="mt-10"><h2 id="liste-titre" className="text-xl font-semibold">Contacts</h2>
+          <label htmlFor="filtre-etape" className="mt-4 block text-sm font-semibold">Filtrer par étape</label><Select id="filtre-etape" value={filtre} onChange={(event) => setFiltre(event.target.value)} className="mt-2"><option value="">Toutes les étapes</option><option>À contacter</option><option>Contacté</option><option>Échange en cours</option></Select>
           {statut === "chargement" && <p className="mt-4 text-sm text-muted-foreground">Chargement…</p>}
           {statut === "echec" && <p role="alert" className="mt-4 text-sm text-destructive">Impossible de charger les contacts. Actualise la page pour réessayer.</p>}
-          {statut === "pret" && (contacts.length ? <ul className="mt-4 space-y-3">{contacts.map((contact) => <li key={contact.id}><CartePersistante contact={contact} onDelete={(id) => { versionListe.current++; setContacts(courants => courants.filter(courant => courant.id !== id)); }} onChange={(fiche) => setContacts(courants => courants.map(courant => courant.id === fiche.id ? { id: fiche.id, nom: fiche.nom } : courant))} /></li>)}</ul> : <p className="mt-4 text-sm text-muted-foreground">Aucun contact pour le moment.</p>)}
+          {statut === "pret" && filtre && contacts.length > 0 && contacts.every(c => c.id in etapes) && contacts.every(c => etapes[c.id] !== filtre) && <p className="mt-4 text-sm text-muted-foreground">Aucun contact à cette étape.</p>}
+          {statut === "pret" && (contacts.length ? <ul className="mt-4 space-y-3">{contacts.map((contact) => <li key={contact.id}><CartePersistante contact={contact} filtre={filtre} onCharge={signalerEtape} onDelete={(id) => { versionListe.current++; setContacts(courants => courants.filter(courant => courant.id !== id)); }} onChange={(fiche) => setContacts(courants => courants.map(courant => courant.id === fiche.id ? { id: fiche.id, nom: fiche.nom } : courant))} /></li>)}</ul> : <p className="mt-4 text-sm text-muted-foreground">Aucun contact pour le moment.</p>)}
         </section>
       </div>
     </main>

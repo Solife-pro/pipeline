@@ -9,4 +9,5 @@ it("présente un formulaire accessible et précise le stockage local", () => {
   expect(html).toContain("SQLite local");
   expect(html).toContain("données fictives");
   expect(html).not.toContain("seul le nom est enregistré");
+  expect(html).toContain("Filtrer par étape");
 });
