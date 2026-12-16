@@ -15,7 +15,41 @@ describe("transport HTTP du lot 1", () => {
       expect(journal.mock.calls).toEqual([["contacts GET: SQLITE_BUSY"]]);
     } finally { journal.mockRestore(); }
   });
-  it.each(["SERVER_ERROR", "HRANA_PROTO_ERROR", "SQLITE_ERROR", "URL_INVALID"])("reconnaît le code autorisé %s", async code => {
+  it.each([401, 403, 404, 429, 500, 502, 503])("journalise uniquement le statut HTTP autorisé %i", async status => {
+    const journal = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const erreur = { code: "SERVER_ERROR", cause: { status, message: "secret" }, message: "secret" };
+      const response = await creerHandlers({ ajouter: vi.fn(), lister: vi.fn().mockRejectedValue(erreur) }).GET();
+      expect(response.status).toBe(500);
+      expect(journal.mock.calls).toEqual([[`contacts GET: SERVER_ERROR HTTP ${status}`]]);
+    } finally { journal.mockRestore(); }
+  });
+  it.each([undefined, null, 418, "401", { toString() { throw new Error("secret"); } }])("masque les statuts inconnus ou mal formés", async status => {
+    const journal = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const response = await creerHandlers({ ajouter: vi.fn(), lister: vi.fn().mockRejectedValue({ code: "SERVER_ERROR", cause: { status } }) }).GET();
+      expect(response.status).toBe(500);
+      expect(journal.mock.calls).toEqual([["contacts GET: SERVER_ERROR HTTP AUTRE"]]);
+    } finally { journal.mockRestore(); }
+  });
+  it.each([{ code: "SERVER_ERROR", get cause(): never { throw new Error("secret"); } }, { code: "SERVER_ERROR", cause: { get status(): never { throw new Error("secret"); } } }, { code: "SERVER_ERROR" }])("gère une cause absente ou inaccessible", async erreur => {
+    const journal = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const response = await creerHandlers({ ajouter: vi.fn(), lister: vi.fn().mockRejectedValue(erreur) }).GET();
+      expect(response.status).toBe(500);
+      expect(journal.mock.calls).toEqual([["contacts GET: SERVER_ERROR HTTP AUTRE"]]);
+    } finally { journal.mockRestore(); }
+  });
+  it("ne lit pas la cause des autres erreurs", async () => {
+    const journal = vi.spyOn(console, "error").mockImplementation(() => {});
+    const cause = vi.fn(() => { throw new Error("secret"); });
+    try {
+      await creerHandlers({ ajouter: vi.fn(), lister: vi.fn().mockRejectedValue({ code: "SQLITE_ERROR", get cause() { return cause(); } }) }).GET();
+      expect(cause).not.toHaveBeenCalled();
+      expect(journal.mock.calls).toEqual([["contacts GET: SQLITE_ERROR"]]);
+    } finally { journal.mockRestore(); }
+  });
+  it.each(["HRANA_PROTO_ERROR", "SQLITE_ERROR", "URL_INVALID"])("reconnaît le code autorisé %s", async code => {
     const journal = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       await creerHandlers({ ajouter: vi.fn(), lister: vi.fn().mockRejectedValue({ code, message: "secret" }) }).GET();

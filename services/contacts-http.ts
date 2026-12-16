@@ -29,7 +29,19 @@ export function creerHandlers(service: Service) {
         switch (code) {
           case "SQLITE_BUSY": console.error("contacts GET: SQLITE_BUSY"); break;
           case "SQLITE_ERROR": console.error("contacts GET: SQLITE_ERROR"); break;
-          case "SERVER_ERROR": console.error("contacts GET: SERVER_ERROR"); break;
+          case "SERVER_ERROR": {
+            let status: unknown;
+            try {
+              const cause = (error as { cause?: unknown }).cause;
+              if (typeof cause === "object" && cause !== null) status = (cause as { status?: unknown }).status;
+            } catch { /* cause ou statut inaccessible */ }
+            switch (status) {
+              case 401: case 403: case 404: case 429: case 500: case 502: case 503:
+                console.error(`contacts GET: SERVER_ERROR HTTP ${status}`); break;
+              default: console.error("contacts GET: SERVER_ERROR HTTP AUTRE");
+            }
+            break;
+          }
           case "HRANA_PROTO_ERROR": console.error("contacts GET: HRANA_PROTO_ERROR"); break;
           case "URL_INVALID": console.error("contacts GET: URL_INVALID"); break;
           case "CONFIGURATION_TURSO_INVALIDE": console.error("contacts GET: CONFIGURATION_TURSO_INVALIDE"); break;
