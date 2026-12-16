@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
-import { creerDepotContacts } from "../../data/contacts-sqlite";
-import { creerServiceContacts } from "../../services/contacts";
-import { creerHandlers } from "../../services/contacts-http";
-import { creerGestionnaireDemandes, envoyerDemande } from "./client";
+import { creerDepotContacts } from "../data/contacts-sqlite";
+import { creerServiceContacts } from "../services/contacts";
+import { creerHandlers } from "../services/contacts-http";
+import { creerGestionnaireDemandes, envoyerDemande } from "../app/lot-1/client";
 
 const id = "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11";
 function memoire(initial: string | null = null) {

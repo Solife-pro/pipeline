@@ -1,6 +1,8 @@
 # Règles du projet Pipeline
 
 - Lis INTENT.md avant tout travail.
+- Avant de travailler sur un lot, lis `lots.md` et les critères du lot concerné.
+- Lis `rules/general.md` et les règles des couches concernées : `rules/presentation.md`, `rules/service.md` et `rules/donnees.md`.
 - Les commandes disponibles sont définies dans `package.json` : `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm lint` et `pnpm test`.
 
 <!-- BEGIN:nextjs-agent-rules -->

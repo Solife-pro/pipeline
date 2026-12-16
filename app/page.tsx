@@ -2,6 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { Input } from "../components/ui/input";
+import { Select } from "../components/ui/select";
+import { Textarea } from "../components/ui/textarea";
 import { Button } from "../components/ui/button";
 import { enregistrerContact, type Contact } from "../services/contacts-demo";
 import { FicheEdition } from "./fiche-edition";
@@ -36,13 +39,13 @@ export default function Home() {
           </section>
           <aside aria-labelledby="form-title" className="rounded-lg border border-border bg-card p-6 text-card-foreground"><p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Aperçu · Atelier</p><h2 id="form-title" className="mt-3 text-xl font-semibold">Informations du contact</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Seul le nom est obligatoire. Rien n’est enregistré en base.</p>
             <form method="post" onSubmit={(event) => enregistrer(event, null)} className="mt-6 space-y-4 border-t border-border pt-5">
-              <div><label htmlFor="nom" className="text-sm font-semibold">Nom (obligatoire)</label><input id="nom" name="nom" required placeholder="Ex. Camille Martin" className={champ} /></div>
-              <div><label htmlFor="entreprise" className="text-sm font-semibold">Entreprise</label><input id="entreprise" name="entreprise" placeholder="Ex. Entreprise exemple" className={champ} /></div>
-              <div><label htmlFor="coordonnees" className="text-sm font-semibold">E-mail ou téléphone</label><input id="coordonnees" name="coordonnees" placeholder="Coordonnées du contact" className={champ} /></div>
-              <div><label htmlFor="etape" className="text-sm font-semibold">Étape</label><select id="etape" name="etape" defaultValue="" className={champ}><option value="">Choisir une étape</option><option>À contacter</option><option>Contacté</option><option>Échange en cours</option></select></div>
-              <div><label htmlFor="priorite" className="text-sm font-semibold">Priorité</label><select id="priorite" name="priorite" defaultValue="Normale" className={champ}><option>Haute</option><option>Normale</option><option>Basse</option></select></div>
-              <div><label htmlFor="relance" className="text-sm font-semibold">Date de prochaine relance</label><input id="relance" name="relance" type="date" className={champ} /></div>
-              <div><label htmlFor="notes" className="text-sm font-semibold">Notes</label><textarea id="notes" name="notes" rows={3} placeholder="Contexte du dernier échange" className="mt-2 w-full rounded-lg border border-input bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" /></div>
+              <div><label htmlFor="nom" className="text-sm font-semibold">Nom (obligatoire)</label><Input id="nom" name="nom" required placeholder="Ex. Camille Martin" className={champ} /></div>
+              <div><label htmlFor="entreprise" className="text-sm font-semibold">Entreprise</label><Input id="entreprise" name="entreprise" placeholder="Ex. Entreprise exemple" className={champ} /></div>
+              <div><label htmlFor="coordonnees" className="text-sm font-semibold">E-mail ou téléphone</label><Input id="coordonnees" name="coordonnees" placeholder="Coordonnées du contact" className={champ} /></div>
+              <div><label htmlFor="etape" className="text-sm font-semibold">Étape</label><Select id="etape" name="etape" defaultValue="" className={champ}><option value="">Choisir une étape</option><option>À contacter</option><option>Contacté</option><option>Échange en cours</option></Select></div>
+              <div><label htmlFor="priorite" className="text-sm font-semibold">Priorité</label><Select id="priorite" name="priorite" defaultValue="Normale" className={champ}><option>Haute</option><option>Normale</option><option>Basse</option></Select></div>
+              <div><label htmlFor="relance" className="text-sm font-semibold">Date de prochaine relance</label><Input id="relance" name="relance" type="date" className={champ} /></div>
+              <div><label htmlFor="notes" className="text-sm font-semibold">Notes</label><Textarea id="notes" name="notes" rows={3} placeholder="Contexte du dernier échange" className="mt-2 w-full rounded-lg border border-input bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" /></div>
               <Button type="submit" className="h-11 w-full">Ajouter à l’aperçu</Button>
             </form>
           </aside>
