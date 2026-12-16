@@ -3,6 +3,7 @@ import type { Fiche } from "../../services/fiches";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Textarea } from "../../components/ui/textarea";
+import { Select } from "../../components/ui/select";
 
 export function FichePersistanteEdition({ fiche, onSubmit, onCancel, disabled = false }: { fiche: Fiche; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onCancel: () => void; disabled?: boolean }) {
   const prefix = `fiche-${fiche.id}`;
@@ -11,6 +12,7 @@ export function FichePersistanteEdition({ fiche, onSubmit, onCancel, disabled = 
       <label htmlFor={`${prefix}-nom`} className="text-xs font-semibold">Nom<Input id={`${prefix}-nom`} name="nom" defaultValue={fiche.nom} required maxLength={200} disabled={disabled} /></label>
       <label htmlFor={`${prefix}-entreprise`} className="text-xs font-semibold">Entreprise<Input id={`${prefix}-entreprise`} name="entreprise" defaultValue={fiche.entreprise} disabled={disabled} /></label>
       <label htmlFor={`${prefix}-coordonnees`} className="text-xs font-semibold">E-mail ou téléphone<Input id={`${prefix}-coordonnees`} name="coordonnees" defaultValue={fiche.coordonnees} disabled={disabled} /></label>
+      <label htmlFor={`${prefix}-priorite`} className="text-xs font-semibold">Priorité<Select id={`${prefix}-priorite`} name="priorite" defaultValue={fiche.priorite ?? "Normale"} disabled={disabled}><option>Haute</option><option>Normale</option><option>Basse</option></Select></label>
       <label htmlFor={`${prefix}-notes`} className="text-xs font-semibold">Notes<Textarea id={`${prefix}-notes`} name="notes" defaultValue={fiche.notes} rows={2} disabled={disabled} /></label>
     </div>
     <div className="flex flex-wrap gap-3"><Button type="submit" disabled={disabled}>Enregistrer</Button><Button type="button" variant="outline" disabled={disabled} onClick={onCancel}>Annuler</Button></div>

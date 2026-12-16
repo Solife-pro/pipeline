@@ -22,7 +22,7 @@ export function CartePersistante({ contact, onChange, onDelete }: { contact: Con
     event.preventDefault();
     if (!fiche || occupe.current) return;
     const values = new FormData(event.currentTarget);
-    const champs = { nom: String(values.get("nom") ?? ""), entreprise: String(values.get("entreprise") ?? ""), coordonnees: String(values.get("coordonnees") ?? ""), notes: String(values.get("notes") ?? "") };
+    const champs = { nom: String(values.get("nom") ?? ""), entreprise: String(values.get("entreprise") ?? ""), coordonnees: String(values.get("coordonnees") ?? ""), notes: String(values.get("notes") ?? ""), priorite: String(values.get("priorite") ?? "Normale") };
     if (!champs.nom.trim()) { setErreur("Indique un nom."); return; }
     occupe.current = true; setEnvoi(true); setErreur("");
     try {
@@ -49,7 +49,7 @@ export function CartePersistante({ contact, onChange, onDelete }: { contact: Con
     {erreur && <p role="alert" className="mb-3 text-sm text-destructive">{erreur}</p>}
     {!fiche ? <p>{contact.nom} · Chargement de la fiche…</p> : edition ? <FichePersistanteEdition fiche={fiche} onSubmit={enregistrer} onCancel={() => { setEdition(false); setErreur(""); }} disabled={envoi} /> : <>
       <h3 className="font-semibold">{fiche.nom}</h3>
-      <dl className="mt-3 space-y-1 text-sm"><div><dt className="inline font-semibold">Entreprise : </dt><dd className="inline">{fiche.entreprise || "Non renseignée"}</dd></div><div><dt className="inline font-semibold">Coordonnées : </dt><dd className="inline break-words">{fiche.coordonnees || "Non renseignées"}</dd></div><div><dt className="inline font-semibold">Notes : </dt><dd className="inline whitespace-pre-wrap break-words">{fiche.notes || "Aucune"}</dd></div></dl>
+      <dl className="mt-3 space-y-1 text-sm"><div><dt className="inline font-semibold">Priorité : </dt><dd className="inline">{fiche.priorite ?? "Normale"}</dd></div><div><dt className="inline font-semibold">Entreprise : </dt><dd className="inline">{fiche.entreprise || "Non renseignée"}</dd></div><div><dt className="inline font-semibold">Coordonnées : </dt><dd className="inline break-words">{fiche.coordonnees || "Non renseignées"}</dd></div><div><dt className="inline font-semibold">Notes : </dt><dd className="inline whitespace-pre-wrap break-words">{fiche.notes || "Aucune"}</dd></div></dl>
       <div className="mt-4 flex flex-wrap gap-3"><Button type="button" variant="outline" disabled={envoi || confirmationSuppression} onClick={() => setEdition(true)}>Modifier</Button><Button type="button" variant="outline" disabled={envoi || confirmationSuppression} onClick={() => setConfirmationSuppression(true)}>Supprimer</Button></div>
       {confirmationSuppression && <ConfirmationSuppression nom={fiche.nom} disabled={envoi} onConfirm={() => void supprimer()} onCancel={() => { setConfirmationSuppression(false); setErreur(""); }} />}
     </>}

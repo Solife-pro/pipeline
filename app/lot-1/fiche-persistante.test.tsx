@@ -9,4 +9,7 @@ it("préremplit les informations et propose l'enregistrement ou l'annulation dan
   expect(html).toContain("Note");
   expect(html).toContain("Enregistrer");
   expect(html).toContain("Annuler");
+  expect(html).toContain("Priorité");
+  expect(html).toContain("Haute");
+  expect(html).toContain("Basse");
 });
