@@ -7,6 +7,7 @@ describe("aperçu interactif Atelier", () => {
     const html = renderToStaticMarkup(<Home />);
     expect(html).toContain("Aperçu interactif");
     expect(html).toContain("effacées si tu actualises");
+    expect(html).toContain('href="/lot-1"');
     for (const id of ["nom", "entreprise", "coordonnees", "etape", "relance", "notes"]) {
       expect(html).toContain(`for="${id}"`);
       const field = html.match(new RegExp(`<(?:input|select|textarea)\\b[^>]*id="${id}"[^>]*>`));

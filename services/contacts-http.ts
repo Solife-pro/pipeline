@@ -1,6 +1,6 @@
-import { NomInvalide, type Contact } from "./contacts";
+import { ConflitIdentifiant, NomInvalide, type Contact } from "./contacts";
 
-type Service = { ajouter(nom: string): Promise<Contact>; lister(): Promise<Contact[]> };
+type Service = { ajouter(nom: string, id?: string): Promise<Contact>; lister(): Promise<Contact[]> };
 const json = (body: unknown, status: number) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 export function creerHandlers(service: Service) {
@@ -9,9 +9,12 @@ export function creerHandlers(service: Service) {
       let body: unknown;
       try { body = await request.json(); } catch { return json({ erreur: "Requête invalide." }, 400); }
       if (typeof body !== "object" || body === null || !("nom" in body) || typeof body.nom !== "string") return json({ erreur: "Requête invalide." }, 400);
-      try { return json(await service.ajouter(body.nom), 201); }
+      const id = "id" in body ? body.id : undefined;
+      if (id !== undefined && (typeof id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))) return json({ erreur: "Identifiant invalide." }, 400);
+      try { return json(await (id === undefined ? service.ajouter(body.nom) : service.ajouter(body.nom, id)), 201); }
       catch (error) {
-        if (error instanceof NomInvalide) return json({ erreur: "Indique un nom." }, 400);
+        if (error instanceof NomInvalide) return json({ erreur: error.message }, 400);
+        if (error instanceof ConflitIdentifiant) return json({ erreur: "Cette demande correspond à un autre contact." }, 409);
         return json({ erreur: "Impossible d’ajouter le contact." }, 500);
       }
     },

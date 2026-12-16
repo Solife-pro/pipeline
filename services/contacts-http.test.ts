@@ -4,6 +4,19 @@ import { creerHandlers } from "./contacts-http";
 const requete = (body: string) => new Request("http://localhost/api/contacts", { method: "POST", headers: { "content-type": "application/json" }, body });
 
 describe("transport HTTP du lot 1", () => {
+  it("transmet l'identifiant de la demande au service", async () => {
+    const id = "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11";
+    const service = { ajouter: vi.fn().mockResolvedValue({ id, nom: "Camille" }), lister: vi.fn() };
+    const response = await creerHandlers(service).POST(requete(JSON.stringify({ nom: "Camille", id })));
+    expect(response.status).toBe(201);
+    expect(service.ajouter).toHaveBeenCalledWith("Camille", id);
+  });
+  it("rejette un identifiant mal formé avant le service", async () => {
+    const service = { ajouter: vi.fn(), lister: vi.fn() };
+    const response = await creerHandlers(service).POST(requete(JSON.stringify({ nom: "Camille", id: "invalide" })));
+    expect(response.status).toBe(400);
+    expect(service.ajouter).not.toHaveBeenCalled();
+  });
   it("renvoie 201 et la fiche ajoutée", async () => {
     const service = { ajouter: vi.fn().mockResolvedValue({ id: "1", nom: "Camille" }), lister: vi.fn() };
     const response = await creerHandlers(service).POST(requete(JSON.stringify({ nom: "Camille" })));

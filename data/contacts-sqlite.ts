@@ -1,13 +1,15 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import type { Contact, ContactsRepository } from "../services/contacts";
+import { ConflitIdentifiant, type Contact, type ContactsRepository } from "../services/contacts";
 
 export function creerDepotContacts(db: DatabaseSync): ContactsRepository {
   db.exec("CREATE TABLE IF NOT EXISTS contacts_lot1 (id TEXT PRIMARY KEY, nom TEXT NOT NULL)");
   return {
-    async ajouter(nom) {
-      const contact = { id: randomUUID(), nom };
-      db.prepare("INSERT INTO contacts_lot1 (id, nom) VALUES (?, ?)").run(contact.id, contact.nom);
+    async ajouter(nom, id = randomUUID()) {
+      const contact = { id, nom };
+      db.prepare("INSERT INTO contacts_lot1 (id, nom) VALUES (?, ?) ON CONFLICT(id) DO NOTHING").run(contact.id, contact.nom);
+      const ligne = db.prepare("SELECT nom FROM contacts_lot1 WHERE id = ?").get(id);
+      if (!ligne || ligne.nom !== nom) throw new ConflitIdentifiant();
       return contact;
     },
     async lister() {
