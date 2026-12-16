@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { FichePersistanteEdition } from "./fiche-persistante";
 
 it("préremplit les informations et propose l'enregistrement ou l'annulation dans la fiche", () => {
-  const html = renderToStaticMarkup(<FichePersistanteEdition fiche={{ id: "1", nom: "Camille fictive", entreprise: "Exemple", coordonnees: "contact", notes: "Note" }} onSubmit={() => {}} onCancel={() => {}} />);
+  const html = renderToStaticMarkup(<FichePersistanteEdition fiche={{ id: "1", nom: "Camille fictive", entreprise: "Exemple", coordonnees: "contact", notes: "Note", version: 1 }} onSubmit={() => {}} onCancel={() => {}} />);
   expect(html).toContain('value="Camille fictive"');
   expect(html).toContain('value="Exemple"');
   expect(html).toContain("Note");
