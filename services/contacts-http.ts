@@ -23,7 +23,21 @@ export function creerHandlers(service: Service) {
     },
     async GET() {
       try { return json(await service.lister(), 200); }
-      catch { return json({ erreur: "Impossible de charger les contacts." }, 500); }
+      catch (error) {
+        let code: unknown;
+        try { if (typeof error === "object" && error !== null && "code" in error) code = error.code; } catch { /* code inaccessible */ }
+        switch (code) {
+          case "SQLITE_BUSY": console.error("contacts GET: SQLITE_BUSY"); break;
+          case "SQLITE_ERROR": console.error("contacts GET: SQLITE_ERROR"); break;
+          case "SERVER_ERROR": console.error("contacts GET: SERVER_ERROR"); break;
+          case "HRANA_PROTO_ERROR": console.error("contacts GET: HRANA_PROTO_ERROR"); break;
+          case "URL_INVALID": console.error("contacts GET: URL_INVALID"); break;
+          case "CONFIGURATION_TURSO_INVALIDE": console.error("contacts GET: CONFIGURATION_TURSO_INVALIDE"); break;
+          case "STOCKAGE_LOCAL_REFUSE": console.error("contacts GET: STOCKAGE_LOCAL_REFUSE"); break;
+          default: console.error("contacts GET: AUTRE");
+        }
+        return json({ erreur: "Impossible de charger les contacts." }, 500);
+      }
     },
   };
 }
