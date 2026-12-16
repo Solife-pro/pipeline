@@ -118,7 +118,7 @@ export default function Lot1() {
         <section aria-labelledby="liste-titre" className="mt-10"><h2 id="liste-titre" className="text-xl font-semibold">Contacts</h2>
           {statut === "chargement" && <p className="mt-4 text-sm text-muted-foreground">Chargement…</p>}
           {statut === "echec" && <p role="alert" className="mt-4 text-sm text-destructive">Impossible de charger les contacts. Actualise la page pour réessayer.</p>}
-          {statut === "pret" && (contacts.length ? <ul className="mt-4 space-y-3">{contacts.map((contact) => <li key={contact.id}><CartePersistante contact={contact} onChange={(fiche) => setContacts(courants => courants.map(courant => courant.id === fiche.id ? { id: fiche.id, nom: fiche.nom } : courant))} /></li>)}</ul> : <p className="mt-4 text-sm text-muted-foreground">Aucun contact pour le moment.</p>)}
+          {statut === "pret" && (contacts.length ? <ul className="mt-4 space-y-3">{contacts.map((contact) => <li key={contact.id}><CartePersistante contact={contact} onDelete={(id) => { versionListe.current++; setContacts(courants => courants.filter(courant => courant.id !== id)); }} onChange={(fiche) => setContacts(courants => courants.map(courant => courant.id === fiche.id ? { id: fiche.id, nom: fiche.nom } : courant))} /></li>)}</ul> : <p className="mt-4 text-sm text-muted-foreground">Aucun contact pour le moment.</p>)}
         </section>
       </div>
     </main>

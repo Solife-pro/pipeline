@@ -4,10 +4,12 @@ import type { Contact } from "../../services/contacts";
 import type { Fiche } from "../../services/fiches";
 import { Button } from "../../components/ui/button";
 import { FichePersistanteEdition } from "./fiche-persistante";
+import { ConfirmationSuppression } from "./confirmation-suppression";
 
-export function CartePersistante({ contact, onChange }: { contact: Contact; onChange: (fiche: Fiche) => void }) {
+export function CartePersistante({ contact, onChange, onDelete }: { contact: Contact; onChange: (fiche: Fiche) => void; onDelete: (id: string) => void }) {
   const [fiche, setFiche] = useState<Fiche | null>(null);
   const [edition, setEdition] = useState(false);
+  const [confirmationSuppression, setConfirmationSuppression] = useState(false);
   const [erreur, setErreur] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const occupe = useRef(false);
@@ -31,12 +33,25 @@ export function CartePersistante({ contact, onChange }: { contact: Contact; onCh
     } catch (error) { setErreur(error instanceof Error && error.message === "CONFLIT" ? "La fiche a changé. Copie tes saisies puis recharge la page pour comparer." : "Enregistrement impossible ou incertain. Vérifie la fiche avant de réessayer."); }
     finally { occupe.current = false; setEnvoi(false); }
   }
+  async function supprimer() {
+    if (!fiche || occupe.current) return;
+    occupe.current = true; setEnvoi(true); setErreur("");
+    try {
+      const reponse = await fetch(`/api/contacts/${encodeURIComponent(contact.id)}`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ ancien: fiche }), signal: AbortSignal.timeout(30000) });
+      if (!reponse.ok) throw new Error("Échec");
+      const resultat: unknown = await reponse.json();
+      if (!resultat || typeof resultat !== "object" || !("supprime" in resultat) || resultat.supprime !== true) throw new Error("Réponse invalide");
+      onDelete(contact.id);
+    } catch { setErreur("Suppression impossible ou incertaine. La fiche reste affichée : actualise pour vérifier avant de réessayer."); }
+    finally { occupe.current = false; setEnvoi(false); }
+  }
   return <article className="rounded-lg border border-border bg-card p-4 text-card-foreground">
     {erreur && <p role="alert" className="mb-3 text-sm text-destructive">{erreur}</p>}
     {!fiche ? <p>{contact.nom} · Chargement de la fiche…</p> : edition ? <FichePersistanteEdition fiche={fiche} onSubmit={enregistrer} onCancel={() => { setEdition(false); setErreur(""); }} disabled={envoi} /> : <>
       <h3 className="font-semibold">{fiche.nom}</h3>
       <dl className="mt-3 space-y-1 text-sm"><div><dt className="inline font-semibold">Entreprise : </dt><dd className="inline">{fiche.entreprise || "Non renseignée"}</dd></div><div><dt className="inline font-semibold">Coordonnées : </dt><dd className="inline break-words">{fiche.coordonnees || "Non renseignées"}</dd></div><div><dt className="inline font-semibold">Notes : </dt><dd className="inline whitespace-pre-wrap break-words">{fiche.notes || "Aucune"}</dd></div></dl>
-      <Button type="button" variant="outline" className="mt-4" onClick={() => setEdition(true)}>Modifier</Button>
+      <div className="mt-4 flex flex-wrap gap-3"><Button type="button" variant="outline" disabled={envoi || confirmationSuppression} onClick={() => setEdition(true)}>Modifier</Button><Button type="button" variant="outline" disabled={envoi || confirmationSuppression} onClick={() => setConfirmationSuppression(true)}>Supprimer</Button></div>
+      {confirmationSuppression && <ConfirmationSuppression nom={fiche.nom} disabled={envoi} onConfirm={() => void supprimer()} onCancel={() => { setConfirmationSuppression(false); setErreur(""); }} />}
     </>}
   </article>;
 }

@@ -2,10 +2,14 @@ export class ConflitFiche extends Error {}
 export class FicheInvalide extends Error {}
 export type Fiche = { id: string; nom: string; entreprise: string; coordonnees: string; notes: string };
 export type ModificationFiche = Omit<Fiche, "id">;
-export interface DepotFiches { lire(id: string): Promise<Fiche | null>; modifier(id: string, champs: ModificationFiche, ancien: Fiche): Promise<Fiche> }
+export interface DepotFiches { lire(id: string): Promise<Fiche | null>; modifier(id: string, champs: ModificationFiche, ancien: Fiche): Promise<Fiche>; supprimer(id: string, ancien: Fiche): Promise<void> }
 export function creerServiceFiches(depot: DepotFiches) {
   return {
     lire: (id: string) => depot.lire(id),
+    async supprimer(id: string, ancien: Fiche): Promise<void> {
+      if (!id || !ancien || ancien.id !== id || [ancien.nom, ancien.entreprise, ancien.coordonnees, ancien.notes].some(valeur => typeof valeur !== "string")) throw new FicheInvalide("Version initiale invalide");
+      await depot.supprimer(id, ancien);
+    },
     async modifier(id: string, champs: ModificationFiche, ancien: Fiche): Promise<Fiche> {
       if (!id || !champs || typeof champs.nom !== "string" || typeof champs.entreprise !== "string" || typeof champs.coordonnees !== "string" || typeof champs.notes !== "string") throw new FicheInvalide("Informations invalides");
       const nom = champs.nom.trim();

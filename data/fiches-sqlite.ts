@@ -25,6 +25,18 @@ export function creerDepotFichesLocal(path: string): DepotFiches {
   }
   return {
     async lire(id) { return operation(db => lire(db, id)); },
+    async supprimer(id, ancien) {
+      operation(db => {
+        db.exec("BEGIN IMMEDIATE");
+        try {
+          const courant = lire(db, id);
+          if (!courant || ancien.id !== id || ["nom", "entreprise", "coordonnees", "notes"].some(cle => courant[cle as keyof Fiche] !== ancien[cle as keyof Fiche])) throw new ConflitFiche("Fiche modifiée entre-temps");
+          db.prepare("DELETE FROM contacts_details WHERE id = ?").run(id);
+          db.prepare("DELETE FROM contacts_lot1 WHERE id = ?").run(id);
+          db.exec("COMMIT");
+        } catch (error) { db.exec("ROLLBACK"); throw error; }
+      });
+    },
     async modifier(id: string, champs: ModificationFiche, ancien: Fiche) {
       return operation(db => {
         db.exec("BEGIN IMMEDIATE");
