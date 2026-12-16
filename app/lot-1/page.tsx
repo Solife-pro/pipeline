@@ -5,14 +5,23 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Select } from "../../components/ui/select";
 import type { Contact } from "../../services/contacts";
+import { dateLocale, estARelancer, correspondEtape } from "../../services/fiches";
 import { creerGestionnaireDemandes, envoyerDemande } from "./client";
 import { CartePersistante } from "./carte-persistante";
 
 export default function Lot1() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [filtre, setFiltre] = useState("");
-  const [etapes, setEtapes] = useState<Record<string, string>>({});
-  const signalerEtape = useCallback((id: string, etape: string) => setEtapes(precedentes => ({ ...precedentes, [id]: etape })), []);
+  const [aujourdhui, setAujourdhui] = useState(false);
+  const [jour, setJour] = useState("");
+  const [etapes, setEtapes] = useState<Record<string, { etape: string; relance: string }>>({});
+  const signalerEtape = useCallback((id: string, etape: string, relance: string) => setEtapes(precedentes => ({ ...precedentes, [id]: { etape, relance } })), []);
+  useEffect(() => {
+    const actualiserJour = () => setJour(dateLocale(new Date()));
+    const initial = setTimeout(actualiserJour, 0);
+    const intervalle = setInterval(actualiserJour, 60000);
+    return () => { clearTimeout(initial); clearInterval(intervalle); };
+  }, []);
   const [nom, setNom] = useState("");
   const [erreur, setErreur] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -119,12 +128,13 @@ export default function Lot1() {
           {erreur && <p id="nom-erreur" role="alert" className="mt-2 text-sm text-destructive">{erreur}</p>}
           <Button type="submit" disabled={statut !== "pret" || envoi || !stockagePret || stockageErreur || Boolean(attente)} className="mt-4 h-11">{envoi ? "Ajout en cours…" : "Ajouter un contact"}</Button>
         </form>
-        <section aria-labelledby="liste-titre" className="mt-10"><h2 id="liste-titre" className="text-xl font-semibold">Contacts</h2>
+        <section aria-labelledby="liste-titre" className="mt-10"><h2 id="liste-titre" className="text-xl font-semibold">{aujourdhui ? "À relancer aujourd’hui" : "Contacts"}</h2>
+          <div className="mt-4 flex flex-wrap gap-3"><Button type="button" variant={aujourdhui ? "outline" : "default"} aria-pressed={!aujourdhui} onClick={() => setAujourdhui(false)}>Tous les contacts</Button><Button type="button" variant={aujourdhui ? "default" : "outline"} aria-pressed={aujourdhui} onClick={() => { setAujourdhui(true); setFiltre(""); }}>À relancer aujourd’hui</Button></div>
           <label htmlFor="filtre-etape" className="mt-4 block text-sm font-semibold">Filtrer par étape</label><Select id="filtre-etape" value={filtre} onChange={(event) => setFiltre(event.target.value)} className="mt-2"><option value="">Toutes les étapes</option><option>À contacter</option><option>Contacté</option><option>Échange en cours</option></Select>
           {statut === "chargement" && <p className="mt-4 text-sm text-muted-foreground">Chargement…</p>}
           {statut === "echec" && <p role="alert" className="mt-4 text-sm text-destructive">Impossible de charger les contacts. Actualise la page pour réessayer.</p>}
-          {statut === "pret" && filtre && contacts.length > 0 && contacts.every(c => c.id in etapes) && contacts.every(c => etapes[c.id] !== filtre) && <p className="mt-4 text-sm text-muted-foreground">Aucun contact à cette étape.</p>}
-          {statut === "pret" && (contacts.length ? <ul className="mt-4 space-y-3">{contacts.map((contact) => <li key={contact.id}><CartePersistante contact={contact} filtre={filtre} onCharge={signalerEtape} onDelete={(id) => { versionListe.current++; setContacts(courants => courants.filter(courant => courant.id !== id)); }} onChange={(fiche) => setContacts(courants => courants.map(courant => courant.id === fiche.id ? { id: fiche.id, nom: fiche.nom } : courant))} /></li>)}</ul> : <p className="mt-4 text-sm text-muted-foreground">Aucun contact pour le moment.</p>)}
+          {statut === "pret" && (filtre || aujourdhui) && (!aujourdhui || jour) && contacts.length > 0 && contacts.every(c => c.id in etapes) && !contacts.some(c => correspondEtape(etapes[c.id].etape, filtre) && (!aujourdhui || estARelancer(etapes[c.id].relance, jour))) && <p className="mt-4 text-sm text-muted-foreground">{aujourdhui ? "Aucun contact à relancer aujourd’hui pour ce filtre." : "Aucun contact à cette étape."}</p>}
+          {statut === "pret" && (contacts.length ? <ul className="mt-4 space-y-3">{contacts.map((contact) => <li key={contact.id}><CartePersistante contact={contact} filtre={filtre} jour={aujourdhui ? jour : null} onCharge={signalerEtape} onDelete={(id) => { versionListe.current++; setContacts(courants => courants.filter(courant => courant.id !== id)); }} onChange={(fiche) => setContacts(courants => courants.map(courant => courant.id === fiche.id ? { id: fiche.id, nom: fiche.nom } : courant))} /></li>)}</ul> : <p className="mt-4 text-sm text-muted-foreground">Aucun contact pour le moment.</p>)}
         </section>
       </div>
     </main>

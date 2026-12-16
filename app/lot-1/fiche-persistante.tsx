@@ -14,6 +14,7 @@ export function FichePersistanteEdition({ fiche, onSubmit, onCancel, disabled = 
       <label htmlFor={`${prefix}-coordonnees`} className="text-xs font-semibold">E-mail ou téléphone<Input id={`${prefix}-coordonnees`} name="coordonnees" defaultValue={fiche.coordonnees} disabled={disabled} /></label>
       <label htmlFor={`${prefix}-etape`} className="text-xs font-semibold">Étape<Select id={`${prefix}-etape`} name="etape" defaultValue={fiche.etape ?? ""} disabled={disabled}><option value="">Non définie</option><option>À contacter</option><option>Contacté</option><option>Échange en cours</option></Select></label>
       <label htmlFor={`${prefix}-priorite`} className="text-xs font-semibold">Priorité<Select id={`${prefix}-priorite`} name="priorite" defaultValue={fiche.priorite ?? "Normale"} disabled={disabled}><option>Haute</option><option>Normale</option><option>Basse</option></Select></label>
+      <label htmlFor={`${prefix}-relance`} className="text-xs font-semibold">Prochaine relance<Input id={`${prefix}-relance`} name="relance" type="date" defaultValue={fiche.relance ?? ""} disabled={disabled} /></label>
       <label htmlFor={`${prefix}-notes`} className="text-xs font-semibold">Notes<Textarea id={`${prefix}-notes`} name="notes" defaultValue={fiche.notes} rows={2} disabled={disabled} /></label>
     </div>
     <div className="flex flex-wrap gap-3"><Button type="submit" disabled={disabled}>Enregistrer</Button><Button type="button" variant="outline" disabled={disabled} onClick={onCancel}>Annuler</Button></div>
