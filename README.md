@@ -29,8 +29,10 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Essai local et limites de déploiement
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Lance le projet avec `pnpm dev` et ouvre l'URL locale affichée par le serveur. L'accueil est une démonstration en mémoire : ses données disparaissent au rechargement. Le parcours persistant d'essai est accessible sur `/lot-1` et utilise un fichier SQLite local.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Utilise uniquement des données fictives.** L'application et ses routes de données ne disposent pas encore d'une protection d'accès adaptée aux vrais contacts ; ne les expose pas publiquement en l'état. Un dépôt GitHub privé ne protège pas une application déployée.
+
+**La persistance actuelle ne fonctionne pas sur Vercel.** L'adaptateur SQLite local refuse explicitement les opérations dans cet environnement. Un stockage hébergé durable, sa migration et une protection d'accès restent à choisir et à vérifier avant toute mise en ligne ou utilisation réelle. Voir les issues #12 et #13.
