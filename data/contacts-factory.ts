@@ -10,7 +10,7 @@ export function creerDepotLocal(path: string): ContactsRepository {
   if (distant) return distant.contacts;
   const chemin = resolve(path);
   async function operation<T>(action: (depot: ContactsRepository) => Promise<T>): Promise<T> {
-    if (process.env.VERCEL) throw new Error("Stockage local non disponible sur Vercel");
+    if (process.env.VERCEL) throw Object.assign(new Error("Stockage local non disponible sur Vercel"), { code: "STOCKAGE_LOCAL_REFUSE" });
     mkdirSync(dirname(chemin), { recursive: true });
     const db = openDatabase(chemin);
     try { return await action(creerDepotContacts(db)); } finally { db.close(); }

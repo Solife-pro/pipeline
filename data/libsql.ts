@@ -136,7 +136,7 @@ export function depotsDistants(): ReturnType<typeof creerDepotsLibsql> | null {
       valide = parsed.protocol === "libsql:" && url.startsWith("libsql://") && Boolean(parsed.hostname) && !parsed.username && !parsed.password && !parsed.hash && (parsed.search === "" || parsed.search === "?tls=1");
     } catch { /* configuration invalide */ }
   }
-  if (!valide || !url || !token) throw new Error("Configuration Turso invalide : URL libsql TLS et TURSO_AUTH_TOKEN requis");
+  if (!valide || !url || !token) throw Object.assign(new Error("Configuration Turso invalide : URL libsql TLS et TURSO_AUTH_TOKEN requis"), { code: "CONFIGURATION_TURSO_INVALIDE" });
   if (!cache || cache.url !== url || cache.token !== token) {
     const client = createClient({ url, authToken: token });
     const ancien = cache;
