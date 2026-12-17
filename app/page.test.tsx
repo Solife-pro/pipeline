@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import Home from "./page";
+import Home from "./demo";
 
 describe("aperçu interactif Atelier", () => {
   it("propose des champs actifs et signale l'absence de sauvegarde", () => {

@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import Home from "../app/page";
+import Espace from "../app/lot-1/espace";
 import { FicheEdition } from "../app/fiche-edition";
 import DesignSystemPage from "../app/design-system/page";
 
 it("utilise les contrôles du design system dans le formulaire d'ajout", () => {
-  const html = renderToStaticMarkup(<Home />);
+  const html = renderToStaticMarkup(<Espace vue="ajouter" />);
   for (const [tag, slot, count] of [["input", "input", 4], ["select", "select", 2], ["textarea", "textarea", 1]] as const) {
     expect(html.match(new RegExp(`<${tag}\\b[^>]*data-slot="${slot}"`, "g"))?.length ?? 0).toBe(count);
   }

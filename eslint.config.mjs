@@ -55,7 +55,7 @@ const layerImports = {
         check(node, node.source.value);
       },
       CallExpression(node) {
-        if (["app/lot-1/carte-persistante.tsx", "app/lot-1/page.tsx"].some(file => filename === path.join(root, file)) && ((node.callee.type === "Identifier" && node.callee.name === "fetch") || (node.callee.type === "MemberExpression" && !node.callee.computed && node.callee.object.type === "Identifier" && ["window", "globalThis"].includes(node.callee.object.name) && node.callee.property.name === "fetch"))) {
+        if (["app/lot-1/carte-persistante.tsx", "app/lot-1/page.tsx", "app/lot-1/espace.tsx"].some(file => filename === path.join(root, file)) && ((node.callee.type === "Identifier" && node.callee.name === "fetch") || (node.callee.type === "MemberExpression" && !node.callee.computed && node.callee.object.type === "Identifier" && ["window", "globalThis"].includes(node.callee.object.name) && node.callee.property.name === "fetch"))) {
           context.report({ node, messageId: "httpCarte" });
         }
         if (node.callee.type === "Identifier" && node.callee.name === "require" && node.arguments.length === 1) {
