@@ -5,9 +5,9 @@ import { Input } from "../../components/ui/input";
 import { Textarea } from "../../components/ui/textarea";
 import { Select } from "../../components/ui/select";
 
-export function FichePersistanteEdition({ fiche, onSubmit, onCancel, disabled = false }: { fiche: Fiche; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onCancel: () => void; disabled?: boolean }) {
+export function FichePersistanteEdition({ fiche, onSubmit, onCancel, onChange, disabled = false, sauvegardeBloquee = false }: { fiche: Fiche; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onCancel: () => void; onChange?: () => void; disabled?: boolean; sauvegardeBloquee?: boolean }) {
   const prefix = `fiche-${fiche.id}`;
-  return <form onSubmit={onSubmit} className="space-y-3" aria-label={`Modifier ${fiche.nom}`}>
+  return <form onSubmit={onSubmit} onChange={onChange} className="space-y-3" aria-label={`Modifier ${fiche.nom}`}>
     <div className="grid grid-cols-2 gap-3">
       <label htmlFor={`${prefix}-nom`} className="text-xs font-semibold">Nom<Input id={`${prefix}-nom`} name="nom" defaultValue={fiche.nom} required maxLength={200} disabled={disabled} /></label>
       <label htmlFor={`${prefix}-entreprise`} className="text-xs font-semibold">Entreprise<Input id={`${prefix}-entreprise`} name="entreprise" defaultValue={fiche.entreprise} disabled={disabled} /></label>
@@ -17,6 +17,6 @@ export function FichePersistanteEdition({ fiche, onSubmit, onCancel, disabled = 
       <label htmlFor={`${prefix}-relance`} className="text-xs font-semibold">Prochaine relance<Input id={`${prefix}-relance`} name="relance" type="date" defaultValue={fiche.relance ?? ""} disabled={disabled} /></label>
       <label htmlFor={`${prefix}-notes`} className="text-xs font-semibold">Notes<Textarea id={`${prefix}-notes`} name="notes" defaultValue={fiche.notes} rows={2} disabled={disabled} /></label>
     </div>
-    <div className="flex flex-wrap gap-3"><Button type="submit" disabled={disabled}>Enregistrer</Button><Button type="button" variant="outline" disabled={disabled} onClick={onCancel}>Annuler</Button></div>
+    <div className="flex flex-wrap gap-3"><Button type="submit" disabled={disabled || sauvegardeBloquee}>Enregistrer</Button><Button type="button" variant="outline" disabled={disabled} onClick={onCancel}>Annuler</Button></div>
   </form>;
 }
