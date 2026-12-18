@@ -14,7 +14,7 @@ vi.mock("react", async (importOriginal) => {
     if (!(index in slots)) slots[index] = initial();
     return [slots[index] as T, (value) => { slots[index] = typeof value === "function" ? (value as (old: T) => T)(slots[index] as T) : value; }];
   }
-  return { ...react,
+  return { ...react, useLayoutEffect: () => {},
     useState: <T,>(initial: T) => slot(() => initial),
     useRef: <T,>(initial: T) => slot(() => ({ current: initial }))[0],
     useCallback: <T,>(callback: T) => callback,
