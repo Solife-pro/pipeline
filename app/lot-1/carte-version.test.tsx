@@ -9,7 +9,7 @@ vi.mock("react", async original => {
     if (!(index in h.slots)) h.slots[index] = initial();
     return [h.slots[index] as T, value => { h.slots[index] = typeof value === "function" ? (value as (old: T) => T)(h.slots[index] as T) : value; }];
   }
-  return { ...react, useState: <T,>(v: T) => slot(() => v), useRef: <T,>(v: T) => slot(() => ({ current: v }))[0], useEffect: (fn: () => void | (() => void)) => { const [done, set] = slot(() => false); if (!done) { set(true); h.effects.push(fn); } } };
+  return { ...react, useLayoutEffect: () => {}, useState: <T,>(v: T) => slot(() => v), useRef: <T,>(v: T) => slot(() => ({ current: v }))[0], useEffect: (fn: () => void | (() => void)) => { const [done, set] = slot(() => false); if (!done) { set(true); h.effects.push(fn); } } };
 });
 vi.mock("../../components/ui/button", () => ({ Button: "button" }));
 vi.mock("../../components/ui/input", () => ({ Input: "input" }));

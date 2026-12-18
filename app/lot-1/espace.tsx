@@ -8,11 +8,13 @@ import { Textarea } from "../../components/ui/textarea";
 import { Select } from "../../components/ui/select";
 import { validerDetailsCreation, type Contact, type DetailsCreation } from "../../services/contacts";
 import { listerContacts } from "../../services/contacts-client";
-import { dateLocale, estARelancer, correspondEtape } from "../../services/fiches";
-import { syntheseTableau } from "../../services/tableau";
+import { dateLocale, estARelancer, correspondEtape, type Fiche } from "../../services/fiches";
+import { syntheseTableau, type FicheTableau } from "../../services/tableau";
 import { Users, Target, CalendarDays, Plus, House, ChartNoAxesColumnIncreasing } from "lucide-react";
 import { creerGestionnaireDemandes, envoyerDemande } from "./client";
 import { CartePersistante } from "./carte-persistante";
+import { DialogueTableau } from "./dialogue-tableau";
+import { ListeRelances } from "./liste-relances";
 
 function EnveloppeFormulaire({ modal, ouvert, fermer, enfants }: { modal: boolean; ouvert: boolean; fermer: () => void; enfants: ReactNode }) {
   if (!modal) return enfants;
@@ -25,15 +27,18 @@ export default function Lot1({ vue = "ancienne" }: { vue?: "ancienne" | "ajouter
   const [prioriteFiltre, setPrioriteFiltre] = useState("");
   const [aujourdhui, setAujourdhui] = useState(false);
   const [jour, setJour] = useState("");
-  const [etapes, setEtapes] = useState<Record<string, { etape: string; relance: string; priorite: string; entreprise: string }>>({});
+  const [fichesChargees, setFichesChargees] = useState<Record<string, FicheTableau>>({});
   const [generation, setGeneration] = useState(0);
+
   const generationRef = useRef(0);
-  const signalerEtape = useCallback((id: string, etape: string, relance: string, priorite: string, version = 0, entreprise = "") => {
-    if (version === generationRef.current) setEtapes(precedentes => ({ ...precedentes, [id]: { etape, relance, priorite, entreprise } }));
+  const signalerFiche = useCallback((fiche: Fiche, version: number) => {
+    if (version !== generationRef.current) return;
+    const { id, nom, entreprise, etape = "", priorite = "Normale", relance = "" } = fiche;
+    setFichesChargees(precedentes => ({ ...precedentes, [id]: { id, nom, entreprise, etape, priorite, relance } }));
   }, []);
   const signalerIndisponible = useCallback((id: string, version: number) => {
     if (version !== generationRef.current) return;
-    setEtapes(precedentes => {
+    setFichesChargees(precedentes => {
       if (!(id in precedentes)) return precedentes;
       const nouvelles = { ...precedentes };
       delete nouvelles[id];
@@ -56,7 +61,27 @@ export default function Lot1({ vue = "ancienne" }: { vue?: "ancienne" | "ajouter
   const [envoi, setEnvoi] = useState(false);
   const [brouillon, setBrouillon] = useState(false);
   const [dialogue, setDialogue] = useState(false);
-  const [toutesRelances, setToutesRelances] = useState(false);
+  const [vueDialogue, setVueDialogue] = useState<"contacts" | "relances" | null>(null);
+  const ouverture = useRef<HTMLButtonElement>(null);
+  const filtreListe = useRef<HTMLSelectElement>(null);
+  const filtreContactsDialogue = useRef<HTMLSelectElement>(null);
+  function focaliserFiltre(dansDialogue: boolean) {
+    (dansDialogue ? filtreContactsDialogue : filtreListe).current?.focus();
+  }
+  const [listeDialogue, setListeDialogue] = useState<HTMLUListElement | null>(null);
+  const [etapeDialogue, setEtapeDialogue] = useState("");
+  const [prioriteDialogue, setPrioriteDialogue] = useState("");
+
+  function ouvrirDialogue(vue: "contacts" | "relances", bouton: HTMLButtonElement) {
+    ouverture.current = bouton;
+    setVueDialogue(vue);
+  }
+  function fermerDialogue() { setVueDialogue(null); }
+  function rendreFocus() {
+    const bouton = ouverture.current;
+    if (bouton?.isConnected) bouton.focus();
+    else document.getElementById("ouvrir-relances")?.focus();
+  }
   const [editions, setEditions] = useState<Record<string, boolean>>({});
   const editionsRef = useRef<Record<string, boolean>>({});
   const contactsRef = useRef<Contact[]>([]);
@@ -111,7 +136,7 @@ export default function Lot1({ vue = "ancienne" }: { vue?: "ancienne" | "ajouter
   async function rafraichir() {
     const version = ++versionListe.current;
     setActualisation(true);
-    setEtapes({});
+    setFichesChargees({});
     generationRef.current++;
     setGeneration(generationRef.current);
 
@@ -200,18 +225,18 @@ export default function Lot1({ vue = "ancienne" }: { vue?: "ancienne" | "ajouter
     void envoyer(nom, undefined, details);
   }
 
-  const repartitionPrete = statut === "pret" && !actualisation && absents.size === 0 && contacts.every(c => c.id in etapes);
+  const repartitionPrete = statut === "pret" && !actualisation && absents.size === 0 && contacts.every(c => c.id in fichesChargees);
   const parEtape = new Map<string, number>();
   if (repartitionPrete) for (const contact of contacts) {
-    const fiche = etapes[contact.id];
+    const fiche = fichesChargees[contact.id];
     const etape = fiche.etape || "Non définie";
     parEtape.set(etape, (parEtape.get(etape) ?? 0) + 1);
   }
-  const synthese = syntheseTableau(repartitionPrete ? contacts.map(contact => ({ ...etapes[contact.id], id: contact.id, nom: contact.nom })) : [], jour);
+  const synthese = syntheseTableau(repartitionPrete ? contacts.map(contact => fichesChargees[contact.id]) : [], jour);
 
   return (
     <main id="tableau" className={`min-h-screen bg-background px-5 py-12 text-foreground sm:px-8 ${vue === "tableau" ? "pipeline-tableau" : ""}`}>
-      {vue === "tableau" && <nav aria-label="Navigation du tableau de bord" className="dashboard-sidebar"><a className="dashboard-brand" href="#tableau"><ChartNoAxesColumnIncreasing aria-hidden="true" /> Pipeline</a><div className="dashboard-nav"><a href="#tableau"><House aria-hidden="true" /> Tableau de bord</a><a href="#liste-titre"><Users aria-hidden="true" /> Contacts</a><a href="#prochaines-relances"><CalendarDays aria-hidden="true" /> Relances</a></div></nav>}
+      {vue === "tableau" && <nav aria-label="Navigation du tableau de bord" className="dashboard-sidebar"><a className="dashboard-brand" href="#tableau"><ChartNoAxesColumnIncreasing aria-hidden="true" /> Pipeline</a><div className="dashboard-nav"><a href="#tableau"><House aria-hidden="true" /> Tableau de bord</a><Button type="button" variant="ghost" aria-haspopup="dialog" onClick={event => ouvrirDialogue("contacts", event.currentTarget)}><Users aria-hidden="true" /> Contacts</Button><Button id="ouvrir-relances" type="button" variant="ghost" aria-haspopup="dialog" onClick={event => ouvrirDialogue("relances", event.currentTarget)}><CalendarDays aria-hidden="true" /> Relances</Button></div></nav>}
       <div className={`mx-auto ${vue === "tableau" ? "dashboard-shell" : "max-w-3xl"}`}>
         {vue !== "tableau" && <p className="text-xs font-bold uppercase tracking-widest text-primary">Pipeline · Atelier</p>}
         {vue !== "tableau" && <nav aria-label="Navigation principale" className="mt-4 flex flex-wrap gap-4 text-sm font-semibold">
@@ -256,16 +281,55 @@ export default function Lot1({ vue = "ancienne" }: { vue?: "ancienne" | "ajouter
         {vue !== "ajouter" && <section aria-labelledby="liste-titre" className="mt-10 min-w-0"><h2 id="liste-titre" className="text-xl font-semibold">{aujourdhui ? "À relancer aujourd’hui" : vue === "tableau" ? "Mes contacts" : "Contacts"}</h2>
           <div className="dashboard-today mt-4 flex flex-wrap gap-3"><Button type="button" variant={vue === "tableau" ? "outline" : aujourdhui ? "outline" : "default"} aria-pressed={vue === "tableau" ? undefined : !aujourdhui} onClick={() => { setAujourdhui(false); setFiltre(""); setPrioriteFiltre(""); }}>Tous les contacts</Button>{vue !== "tableau" && <Button type="button" variant={aujourdhui ? "default" : "outline"} aria-pressed={aujourdhui} onClick={() => { setAujourdhui(true); setFiltre(""); }}>À relancer aujourd’hui</Button>}</div>
           {vue === "tableau" && <div className="dashboard-filter-row"><div className="dashboard-pills" aria-label="Filtres rapides par étape">{["", "À contacter", "Contacté", "Échange en cours"].map(etape => <Button key={etape} type="button" variant={!aujourdhui && filtre === etape ? "default" : "outline"} aria-label={`Filtrer : ${etape || "Toutes les étapes"}`} aria-pressed={!aujourdhui && filtre === etape} onClick={() => { setFiltre(etape); setAujourdhui(false); }}>{etape || "Toutes les étapes"}{repartitionPrete && <span aria-hidden="true"> ({etape ? parEtape.get(etape) ?? 0 : contacts.length})</span>}</Button>)}<Button type="button" variant={aujourdhui ? "default" : "outline"} aria-pressed={aujourdhui} onClick={() => { setAujourdhui(true); setFiltre(""); }}>À relancer aujourd’hui</Button></div></div>}
-          <div className={vue === "tableau" ? "dashboard-selects" : ""}><label htmlFor="filtre-etape" className="mt-4 block text-sm font-semibold">Filtrer par étape</label><Select id="filtre-etape" value={filtre} onChange={(event) => { setFiltre(event.target.value); if (vue === "tableau") setAujourdhui(false); }} className="mt-2"><option value="">Toutes les étapes</option><option>À contacter</option><option>Contacté</option><option>Échange en cours</option></Select>
+          <div className={vue === "tableau" ? "dashboard-selects" : ""}><label htmlFor="filtre-etape" className="mt-4 block text-sm font-semibold">Filtrer par étape</label><Select ref={filtreListe} id="filtre-etape" value={filtre} onChange={(event) => { setFiltre(event.target.value); if (vue === "tableau") setAujourdhui(false); }} className="mt-2"><option value="">Toutes les étapes</option><option>À contacter</option><option>Contacté</option><option>Échange en cours</option></Select>
           {vue === "tableau" && <><label htmlFor="filtre-priorite" className="mt-4 block text-sm font-semibold">Filtrer par priorité</label><Select id="filtre-priorite" value={prioriteFiltre} onChange={event => setPrioriteFiltre(event.target.value)} className="mt-2"><option value="">Toutes les priorités</option><option>Haute</option><option>Normale</option><option>Basse</option></Select></>}</div>
           {statut === "chargement" && <p className="mt-4 text-sm text-muted-foreground">Chargement…</p>}
           {statut === "echec" && <div className="mt-4"><p role="alert" className="text-sm text-destructive">Impossible de charger les contacts. Les fiches affichées peuvent ne pas être à jour.</p><Button type="button" className="mt-2" onClick={() => void rafraichir()}>Réessayer</Button></div>}
-          {repartitionPrete && (filtre || prioriteFiltre || aujourdhui) && (!aujourdhui || jour) && contacts.length > 0 && !contacts.some(c => correspondEtape(etapes[c.id].etape, filtre) && (!prioriteFiltre || etapes[c.id].priorite === prioriteFiltre) && (!aujourdhui || estARelancer(etapes[c.id].relance, jour))) && <p className="mt-4 text-sm text-muted-foreground">{aujourdhui ? "Aucun contact à relancer aujourd’hui pour ce filtre." : prioriteFiltre ? "Aucun contact pour ces filtres." : "Aucun contact à cette étape."}</p>}
+          {repartitionPrete && (filtre || prioriteFiltre || aujourdhui) && (!aujourdhui || jour) && contacts.length > 0 && !contacts.some(c => correspondEtape(fichesChargees[c.id].etape, filtre) && (!prioriteFiltre || fichesChargees[c.id].priorite === prioriteFiltre) && (!aujourdhui || estARelancer(fichesChargees[c.id].relance, jour))) && <p className="mt-4 text-sm text-muted-foreground">{aujourdhui ? "Aucun contact à relancer aujourd’hui pour ce filtre." : prioriteFiltre ? "Aucun contact pour ces filtres." : "Aucun contact à cette étape."}</p>}
           {vue === "tableau" && contacts.length > 0 && <div className="dashboard-columns" aria-hidden="true"><span>Contact</span><span>Entreprise</span><span>Étape</span><span>Priorité</span><span>Date de relance</span><span>Notes</span><span>Actions</span></div>}
-          {(statut === "pret" || contacts.length > 0) && (contacts.length ? <ul className={vue === "tableau" ? "dashboard-list" : "mt-4 space-y-3"}>{contacts.map((contact) => <li key={contact.id}><CartePersistante compact={vue === "tableau"} contact={contact} onEdition={signalerEdition} absent={absents.has(contact.id)} generation={generation} pause={actualisation || statut === "echec"} onOperation={(id, actif) => setOperations(etat => ({ ...etat, [id]: actif }))} filtre={filtre} prioriteFiltre={prioriteFiltre} jour={aujourdhui ? jour : null} onCharge={signalerEtape} onIndisponible={signalerIndisponible} onDelete={(id) => { versionListe.current++; setActualisation(false); setConfirmation(""); setContacts(courants => courants.filter(courant => courant.id !== id)); }} onChange={(fiche) => setContacts(courants => courants.map(courant => courant.id === fiche.id ? { id: fiche.id, nom: fiche.nom } : courant))} /></li>)}</ul> : <p className="mt-4 text-sm text-muted-foreground">Aucun contact pour le moment.</p>)}
+          {(statut === "pret" || contacts.length > 0) && (contacts.length ? <ul className={vue === "tableau" ? "dashboard-list" : "mt-4 space-y-3"}>{contacts.map((contact) => <li key={contact.id}><CartePersistante compact={vue === "tableau"} dialogue={listeDialogue} filtreDialogue={etapeDialogue} prioriteDialogue={prioriteDialogue} contact={contact} onEdition={signalerEdition} absent={absents.has(contact.id)} generation={generation} onFocusListe={focaliserFiltre} pause={actualisation || statut === "echec"} onOperation={(id, actif) => setOperations(etat => ({ ...etat, [id]: actif }))} filtre={filtre} prioriteFiltre={prioriteFiltre} jour={aujourdhui ? jour : null} onCharge={signalerFiche} onIndisponible={signalerIndisponible} onDelete={(id) => { versionListe.current++; setActualisation(false); setConfirmation(""); setContacts(courants => courants.filter(courant => courant.id !== id)); }} onChange={(fiche) => setContacts(courants => courants.map(courant => courant.id === fiche.id ? { id: fiche.id, nom: fiche.nom } : courant))} /></li>)}</ul> : <p className="mt-4 text-sm text-muted-foreground">Aucun contact pour le moment.</p>)}
         </section>}
-        {vue === "tableau" && <aside id="prochaines-relances" aria-label="Prochaines relances" className="dashboard-reminders mt-10 rounded-xl border border-border bg-card"><h2 className="reminders-heading"><CalendarDays aria-hidden="true" /> Prochaines relances</h2><div className="reminders-body"><p className="text-xs text-muted-foreground">Aujourd’hui et à venir ; les relances passées sont exclues.</p>{!repartitionPrete || !jour ? <p className="mt-4 text-sm text-muted-foreground">Relances indisponibles : chargement en cours ou données inaccessibles (échec de chargement, fiche absente ou en cours d’édition).</p> : synthese.relances.length ? <><ul className="mt-3 divide-y divide-border">{(toutesRelances ? synthese.relances : synthese.relances.slice(0, 6)).map(fiche => { const date = new Date(`${fiche.relance}T12:00:00Z`); return <li key={fiche.id} className="reminder-row"><time dateTime={fiche.relance} className="reminder-date" aria-label={new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZone: "UTC" }).format(date)}><span>{new Intl.DateTimeFormat("fr-FR", { weekday: "short", timeZone: "UTC" }).format(date)}</span><strong>{new Intl.DateTimeFormat("fr-FR", { day: "numeric", timeZone: "UTC" }).format(date)}</strong><span>{new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" }).format(date)}</span></time><span className="reminder-person"><strong>{fiche.nom}</strong><span>{fiche.entreprise || "Entreprise non renseignée"}</span></span></li>; })}</ul>{synthese.relances.length > 6 && <><p className="mt-3 text-sm text-muted-foreground">{toutesRelances ? "Toutes les relances à venir sont affichées." : `${synthese.relances.length - 6} ${synthese.relances.length === 7 ? "relance non affichée" : "relances non affichées"}.`}</p><Button type="button" variant="outline" className="reminders-toggle" onClick={() => setToutesRelances(!toutesRelances)}>{toutesRelances ? "Afficher moins" : "Voir toutes les relances"}</Button></>}</> : <p className="mt-4 text-sm text-muted-foreground">Aucune relance à venir.</p>}</div></aside>}
+        {vue === "tableau" && (
+          <aside id="prochaines-relances" aria-label="Prochaines relances" className="dashboard-reminders mt-10 rounded-xl border border-border bg-card">
+            <h2 className="reminders-heading"><CalendarDays aria-hidden="true" /> Prochaines relances</h2>
+            <div className="reminders-body">
+              <p className="text-xs text-muted-foreground">Aujourd’hui et à venir ; les relances passées sont exclues.</p>
+              <ListeRelances relances={synthese.relances.slice(0, 6)} disponible={repartitionPrete && Boolean(jour)} />
+              {synthese.relances.length > 6 && <>
+                <p className="mt-3 text-sm text-muted-foreground">{synthese.relances.length - 6} {synthese.relances.length === 7 ? "relance non affichée" : "relances non affichées"}.</p>
+                <Button type="button" variant="outline" aria-haspopup="dialog" className="reminders-toggle h-11" onClick={event => ouvrirDialogue("relances", event.currentTarget)}>Voir toutes les relances</Button>
+              </>}
+            </div>
+          </aside>
+        )}
         </div>
+        {vue === "tableau" && <>
+          <DialogueTableau titre="Contacts" description="Filtre les fiches par étape ou priorité et modifie les informations de tes contacts." ouvert={vueDialogue === "contacts"} fermer={fermerDialogue} rendreFocus={rendreFocus}>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label htmlFor="dialogue-etape" className="text-sm font-semibold">Filtrer par étape
+                <Select ref={filtreContactsDialogue} id="dialogue-etape" className="mt-1 h-11 w-full" value={etapeDialogue} onChange={event => setEtapeDialogue(event.target.value)}><option value="">Toutes les étapes</option><option>À contacter</option><option>Contacté</option><option>Échange en cours</option></Select>
+              </label>
+              <label htmlFor="dialogue-priorite" className="text-sm font-semibold">Filtrer par priorité
+                <Select id="dialogue-priorite" className="mt-1 h-11 w-full" value={prioriteDialogue} onChange={event => setPrioriteDialogue(event.target.value)}><option value="">Toutes les priorités</option><option>Haute</option><option>Normale</option><option>Basse</option></Select>
+              </label>
+            </div>
+            {(statut === "chargement" || actualisation) && <p role="status" className="mt-4 text-sm text-muted-foreground">Chargement des contacts…</p>}
+            {statut === "echec" && <>
+              <p role="alert" className="mt-4 text-sm text-destructive">Impossible de charger les contacts. Les fiches affichées peuvent ne pas être à jour.</p>
+              <Button type="button" className="mt-2 h-11" disabled={actualisation} onClick={() => void rafraichir()}>Réessayer</Button>
+            </>}
+            {repartitionPrete && !editionActive && !contacts.some(({ id }) => correspondEtape(fichesChargees[id].etape, etapeDialogue) && (!prioriteDialogue || fichesChargees[id].priorite === prioriteDialogue)) &&
+              <p role="status" className="mt-4 text-sm text-muted-foreground">{contacts.length ? "Aucun contact pour ces filtres." : "Aucun contact pour le moment."}</p>}
+            <ul ref={setListeDialogue} className="liste-dialogue-contacts mt-4 space-y-3" />
+          </DialogueTableau>
+          <DialogueTableau titre="Relances" description="Aujourd’hui et à venir, par date de relance. La liste et les fiches sont lues séparément : des modifications concurrentes peuvent ne pas être reflétées ; relis en cas de doute." ouvert={vueDialogue === "relances"} fermer={fermerDialogue} rendreFocus={rendreFocus}>
+            <ListeRelances relances={synthese.relances} disponible={repartitionPrete && Boolean(jour)} />
+            <Button type="button" variant="outline" className="mt-2 h-11" aria-disabled={actualisation || statut === "chargement"} onClick={() => {
+              if (actualisation || statut === "chargement") return;
+              void rafraichir();
+            }}>Relire les relances</Button>
+          </DialogueTableau>
+        </>}
       </div>
     </main>
   );
